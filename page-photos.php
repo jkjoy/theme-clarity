@@ -31,6 +31,7 @@ if ($attachments && $attachments->have()) {
         if ($url === '' && isset($attachments->url)) {
             $url = (string) $attachments->url;
         }
+        $url = clarity_safe_url($url, '');
         if ($url === '') {
             continue;
         }
@@ -75,13 +76,13 @@ if (!empty($photos)) {
             if (is_array($groupPhotos)) {
                 foreach ($groupPhotos as $photo) {
                     if (!is_array($photo)) continue;
-                    $url = $photo['url'] ?? '';
+                    $url = clarity_safe_url((string) ($photo['url'] ?? ''), '');
                     if ($url === '') continue;
                     $normalized[] = [
                         'url' => $url,
-                        'cover' => $photo['cover'] ?? '',
-                        'displayName' => $photo['displayName'] ?? $photo['title'] ?? '',
-                        'description' => $photo['description'] ?? ''
+                        'cover' => clarity_safe_url((string) ($photo['cover'] ?? ''), ''),
+                        'displayName' => (string) ($photo['displayName'] ?? $photo['title'] ?? ''),
+                        'description' => (string) ($photo['description'] ?? '')
                     ];
                 }
             }
@@ -119,7 +120,7 @@ if (!empty($photos)) {
   (function () {
     const el = document.getElementById('photo-gallery');
     if (!el) return;
-    const groups = <?php echo json_encode($groups, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
+    const groups = <?php echo clarity_json_for_script($groups); ?>;
     const mount = () => {
       if (window.mountPhotoGallery) {
         window.mountPhotoGallery(el, groups);

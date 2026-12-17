@@ -1,5 +1,36 @@
 <?php if (!defined('__TYPECHO_ROOT_DIR__')) exit; ?>
 <?php
+if (!function_exists('clarity_comments_author_map')) {
+    function clarity_comments_author_map(int $cid): array
+    {
+        static $cache = [];
+        if ($cid <= 0) {
+            return [];
+        }
+        if (isset($cache[$cid])) {
+            return $cache[$cid];
+        }
+        $map = [];
+        try {
+            $db = \Typecho\Db::get();
+            $rows = $db->fetchAll(
+                $db->select('coid', 'author')
+                    ->from('table.comments')
+                    ->where('cid = ?', $cid)
+            );
+            foreach ($rows as $row) {
+                $coid = (int) ($row['coid'] ?? 0);
+                if ($coid > 0) {
+                    $map[$coid] = (string) ($row['author'] ?? '');
+                }
+            }
+        } catch (\Throwable $e) {
+        }
+        $cache[$cid] = $map;
+        return $map;
+    }
+}
+
 if (!function_exists('threadedComments')) {
     function threadedComments($comments, $options)
     {
@@ -19,23 +50,10 @@ if (!function_exists('threadedComments')) {
         if ($comments->levels > 0 && !empty($comments->parent)) {
             $parentId = (int) $comments->parent;
             if ($parentId > 0) {
-                static $parentAuthorCache = [];
-                if (array_key_exists($parentId, $parentAuthorCache)) {
-                    $replyToName = (string) $parentAuthorCache[$parentId];
-                } else {
-                    try {
-                        $db = \Typecho\Db::get();
-                        $row = $db->fetchRow(
-                            $db->select('author')
-                                ->from('table.comments')
-                                ->where('coid = ?', $parentId)
-                                ->limit(1)
-                        );
-                        $replyToName = isset($row['author']) ? (string) $row['author'] : '';
-                    } catch (\Throwable $e) {
-                        $replyToName = '';
-                    }
-                    $parentAuthorCache[$parentId] = $replyToName;
+                $cid = isset($comments->cid) ? (int) $comments->cid : 0;
+                $authorMap = clarity_comments_author_map($cid);
+                if (isset($authorMap[$parentId])) {
+                    $replyToName = (string) $authorMap[$parentId];
                 }
             }
         }

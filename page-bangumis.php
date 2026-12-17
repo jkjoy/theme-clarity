@@ -28,18 +28,18 @@ if (is_array($raw)) {
         }
         $status = (int) $statusRaw;
         $items[] = [
-            'title' => $item['title'] ?? $item['name'] ?? '',
-            'cover' => $item['cover'] ?? '',
-            'type' => $item['type'] ?? '',
-            'area' => $item['area'] ?? '',
-            'totalCount' => $item['totalCount'] ?? '',
-            'follow' => $item['follow'] ?? '',
-            'view' => $item['view'] ?? '',
-            'danmaku' => $item['danmaku'] ?? '',
-            'coin' => $item['coin'] ?? '',
-            'score' => $item['score'] ?? '',
-            'desc' => $item['desc'] ?? $item['description'] ?? '',
-            'url' => $item['url'] ?? '',
+            'title' => (string) ($item['title'] ?? $item['name'] ?? ''),
+            'cover' => clarity_safe_url((string) ($item['cover'] ?? ''), ''),
+            'type' => (string) ($item['type'] ?? ''),
+            'area' => (string) ($item['area'] ?? ''),
+            'totalCount' => (string) ($item['totalCount'] ?? ''),
+            'follow' => (string) ($item['follow'] ?? ''),
+            'view' => (string) ($item['view'] ?? ''),
+            'danmaku' => (string) ($item['danmaku'] ?? ''),
+            'coin' => (string) ($item['coin'] ?? ''),
+            'score' => (string) ($item['score'] ?? ''),
+            'desc' => (string) ($item['desc'] ?? $item['description'] ?? ''),
+            'url' => clarity_safe_url((string) ($item['url'] ?? ''), ''),
             'status' => $status
         ];
     }
@@ -130,7 +130,7 @@ foreach ($items as $item) {
               <?php endif; ?>
 
               <?php if ($item['url'] !== ''): ?>
-                <a href="<?php echo htmlspecialchars((string) $item['url'], ENT_QUOTES, 'UTF-8'); ?>" target="_blank" class="bangumi-link">查看详情</a>
+                <a href="<?php echo htmlspecialchars((string) $item['url'], ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer" class="bangumi-link">查看详情</a>
               <?php endif; ?>
             </div>
           </div>

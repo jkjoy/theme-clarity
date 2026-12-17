@@ -13,7 +13,6 @@ clarity_set('isLinksPage', false);
 ?>
 <?php $this->need('header.php'); ?>
 <?php
-$moments = clarity_moments_items();
 $tagParam = trim((string) $this->request->get('tag', ''));
 $pageParam = (int) $this->request->get('page', 1);
 $currentPage = $pageParam > 0 ? $pageParam : 1;
@@ -51,52 +50,12 @@ $pageLink = function (int $page) use ($buildLink, $tagParam): string {
     return $buildLink($params);
 };
 
-$tagsMap = [];
-$normalized = [];
-if (is_array($moments)) {
-    foreach ($moments as $index => $moment) {
-        if (!is_array($moment)) continue;
-        $statusRaw = strtolower(trim((string) ($moment['status'] ?? 'public')));
-        $isPrivateMoment = $statusRaw === 'private';
-        $moment['status'] = $isPrivateMoment ? 'private' : 'public';
-        $tags = $moment['tags'] ?? [];
-        if (!is_array($tags)) $tags = [];
-        if ($isPrivateMoment) {
-            $tags = [];
-        }
-        $moment['tags'] = $tags;
-        foreach ($tags as $tag) {
-            if ($tag === '') continue;
-            if (!isset($tagsMap[$tag])) $tagsMap[$tag] = 0;
-            $tagsMap[$tag]++;
-        }
-        $moment['__index'] = $index;
-        $normalized[] = $moment;
-    }
-}
-
-$tagList = [];
-foreach ($tagsMap as $tagName => $count) {
-    $tagList[] = ['name' => $tagName, 'count' => $count];
-}
-
-$filtered = [];
-foreach ($normalized as $moment) {
-    $tags = $moment['tags'] ?? [];
-    if (!is_array($tags)) $tags = [];
-    if ($tagParam !== '' && !in_array($tagParam, $tags, true)) {
-        continue;
-    }
-    $filtered[] = $moment;
-}
-
-$total = count($filtered);
-$totalPages = $total > 0 ? (int) ceil($total / $pageSize) : 1;
-if ($currentPage > $totalPages) {
-    $currentPage = $totalPages;
-}
-$offset = ($currentPage - 1) * $pageSize;
-$paged = array_slice($filtered, $offset, $pageSize);
+$queryResult = clarity_moments_query($currentPage, $pageSize, $tagParam);
+$tagList = $queryResult['tags'];
+$total = $queryResult['total'];
+$totalPages = $queryResult['totalPages'];
+$currentPage = $queryResult['currentPage'];
+$paged = $queryResult['items'];
 ?>
 
 <div class="moments-header">
@@ -104,7 +63,7 @@ $paged = array_slice($filtered, $offset, $pageSize);
     <span class="icon-[ph--shooting-star-bold]"></span>
     <h1 class="text-creative"><?php echo htmlspecialchars($momentsTitle, ENT_QUOTES, 'UTF-8'); ?></h1>
   </div>
-  <a href="<?php $this->options->feedUrl(); ?>" class="rss-link" title="RSS 订阅" target="_blank" rel="noopener">
+  <a href="<?php $this->options->feedUrl(); ?>" class="rss-link" title="RSS 订阅" target="_blank" rel="noopener noreferrer">
     <span class="icon-[ph--rss-simple-bold]"></span>
     RSS 订阅
   </a>
@@ -144,8 +103,8 @@ $paged = array_slice($filtered, $offset, $pageSize);
       $timeTitle = $timestamp ? date('Y-m-d H:i', $timestamp) : (string) $timeRaw;
       $timeDatetime = $timestamp ? date('c', $timestamp) : (string) $timeRaw;
       $author = $moment['author'] ?? [];
-      $authorName = is_array($author) ? ($author['name'] ?? '') : '';
-      $authorAvatar = is_array($author) ? ($author['avatar'] ?? '') : '';
+      $authorName = is_array($author) ? (string) ($author['name'] ?? '') : '';
+      $authorAvatar = is_array($author) ? clarity_safe_url((string) ($author['avatar'] ?? ''), '') : '';
       $tags = $moment['tags'] ?? [];
       if (!is_array($tags)) $tags = [];
       $media = $moment['media'] ?? [];
@@ -199,7 +158,7 @@ $paged = array_slice($filtered, $offset, $pageSize);
             </div>
           <?php else: ?>
             <?php if ($contentHtml !== ''): ?>
-              <div class="moment-text"><?php echo $contentHtml; ?></div>
+              <div class="moment-text"><?php echo clarity_sanitize_rich_html((string) $contentHtml); ?></div>
             <?php endif; ?>
 
             <?php if ($mediaCount > 0): ?>
@@ -208,7 +167,7 @@ $paged = array_slice($filtered, $offset, $pageSize);
                   <?php
                   if (!is_array($item)) continue;
                   $type = strtoupper((string) ($item['type'] ?? 'PHOTO'));
-                  $url = $item['url'] ?? '';
+                  $url = clarity_safe_url((string) ($item['url'] ?? ''), '');
                   if ($url === '') continue;
                   ?>
                   <?php if ($type === 'VIDEO'): ?>

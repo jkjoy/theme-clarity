@@ -7,34 +7,35 @@ clarity_set('isLinksPage', false);
 ?>
 <?php $this->need('header.php'); ?>
 <?php
-$cover = clarity_get_cover($this);
+$cover = clarity_safe_url(clarity_get_cover($this), '');
 $centerTitle = clarity_bool(clarity_opt('center_title', '0'));
 $showExcerpt = clarity_bool(clarity_opt('show_excerpt', '1'));
 $excerpt = clarity_get_excerpt($this, 120);
 $excerptAnimation = clarity_bool(clarity_opt('excerpt_animation', '1'));
 $excerptSpeed = (int) clarity_opt('excerpt_speed', '50');
-$excerptCaret = clarity_opt('excerpt_caret', '_');
+$excerptCaret = (string) clarity_opt('excerpt_caret', '_');
 $outdatedEnabled = clarity_bool(clarity_opt('outdated_enabled', '1'));
 $outdatedDays = (int) clarity_opt('outdated_days', '180');
-$outdatedMessage = clarity_opt('outdated_message', '本文发布于 {days} 天前，内容可能已过时，请注意甄别。');
+$outdatedMessage = (string) clarity_opt('outdated_message', '本文发布于 {days} 天前，内容可能已过时，请注意甄别。');
 $enableTitleColor = isset($this->fields->enable_post_title_color) && clarity_bool($this->fields->enable_post_title_color);
-$titleColor = isset($this->fields->post_title_color) ? $this->fields->post_title_color : '#FFFFFF';
+$titleColor = clarity_sanitize_css_color((string) ($this->fields->post_title_color ?? '#FFFFFF'), '#FFFFFF');
 $isOriginal = !isset($this->fields->post_original) || clarity_bool($this->fields->post_original, true);
 $hasCustomLicense = isset($this->fields->post_license) && clarity_bool($this->fields->post_license);
-$customLicenseText = $this->fields->post_license_text ?? '';
-$customLicenseUrl = $this->fields->post_license_url ?? '';
-$originName = $this->fields->post_original_name ?? '';
-$originUrl = $this->fields->post_original_url ?? '';
-$originText = $this->fields->post_original_text ?? '此文来自 {post_original} ，侵删。';
+$customLicenseText = (string) ($this->fields->post_license_text ?? '');
+$customLicenseUrl = clarity_safe_url((string) ($this->fields->post_license_url ?? ''), '#');
+$originName = (string) ($this->fields->post_original_name ?? '');
+$originUrl = clarity_safe_url((string) ($this->fields->post_original_url ?? ''), '#');
+$originText = (string) ($this->fields->post_original_text ?? '此文来自 {post_original} ，侵删。');
 $aiGenerated = isset($this->fields->ai_generated) && clarity_bool($this->fields->ai_generated);
-$aiDesc = $this->fields->ai_generated_desc ?? '本文内容由 AI 辅助生成，已经人工审核和编辑。';
+$aiDesc = (string) ($this->fields->ai_generated_desc ?? '本文内容由 AI 辅助生成，已经人工审核和编辑。');
 $views = clarity_get_views($this);
 $commentCount = $this->commentsNum ?? 0;
+$safePostTitle = clarity_display_text((string) ($this->title ?? ''));
 ?>
 
 <div class="post-header <?php echo ($cover !== '' ? 'has-cover ' : '') . ($centerTitle ? 'center-title' : ''); ?>">
   <?php if ($cover !== ''): ?>
-    <img src="<?php echo htmlspecialchars($cover, ENT_QUOTES, 'UTF-8'); ?>" class="post-cover" alt="<?php $this->title(); ?>" />
+    <img src="<?php echo htmlspecialchars($cover, ENT_QUOTES, 'UTF-8'); ?>" class="post-cover" alt="<?php echo $safePostTitle; ?>" />
   <?php endif; ?>
 
   <div class="post-nav">
@@ -159,25 +160,27 @@ $commentCount = $this->commentsNum ?? 0;
 
   <section class="license">
     <?php if ($isOriginal): ?>
+      <?php $licenseLink = $hasCustomLicense ? $customLicenseUrl : clarity_safe_url((string) clarity_opt('license_url', ''), '#'); ?>
       <div class="title text-creative">许可协议</div>
       <div class="content">
         本文采用
-        <a href="<?php echo htmlspecialchars($hasCustomLicense ? $customLicenseUrl : clarity_opt('license_url', ''), ENT_QUOTES, 'UTF-8'); ?>" target="_blank">
+        <a href="<?php echo htmlspecialchars($licenseLink, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer">
           <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" style="vertical-align:-0.125em;display:inline">
             <path fill="currentColor" d="M9 8c1.104 0 2.105.448 2.829 1.173l-1.414 1.413a2 2 0 1 0 0 2.828l1.413 1.414A4.001 4.001 0 0 1 5 12c0-2.208 1.792-4 4-4m9.829 1.173A4.001 4.001 0 0 0 12 12a4.001 4.001 0 0 0 6.828 2.828l-1.414-1.414a2 2 0 1 1 0-2.828zM2 12C2 6.477 6.477 2 12 2s10 4.477 10 10s-4.477 10-10 10S2 17.523 2 12m10-8a8 8 0 1 0 0 16a8 8 0 0 0 0-16" />
           </svg>
           <?php if ($hasCustomLicense): ?>
             <span><?php echo htmlspecialchars($customLicenseText, ENT_QUOTES, 'UTF-8'); ?></span>
           <?php else: ?>
-            <span><?php echo htmlspecialchars(clarity_opt('license', ''), ENT_QUOTES, 'UTF-8'); ?></span>
+            <span><?php echo htmlspecialchars((string) clarity_opt('license', ''), ENT_QUOTES, 'UTF-8'); ?></span>
           <?php endif; ?>
         </a>
         许可协议，转载请注明出处。
       </div>
     <?php else: ?>
       <?php
-      $replaceHtml = '<a href="' . htmlspecialchars($originUrl, ENT_QUOTES, 'UTF-8') . '" target="_blank">' . htmlspecialchars($originName, ENT_QUOTES, 'UTF-8') . '</a>';
-      $originContent = str_replace('{post_original}', $replaceHtml, $originText);
+      $replaceHtml = '<a href="' . htmlspecialchars($originUrl, ENT_QUOTES, 'UTF-8') . '" target="_blank" rel="noopener noreferrer">' . htmlspecialchars($originName, ENT_QUOTES, 'UTF-8') . '</a>';
+      $safeOriginText = htmlspecialchars($originText, ENT_QUOTES, 'UTF-8');
+      $originContent = str_replace('{post_original}', $replaceHtml, $safeOriginText);
       ?>
       <div class="title text-creative">文章来源</div>
       <div class="content"><?php echo $originContent; ?></div>
@@ -232,11 +235,11 @@ try {
 <?php if (($prevPost && $prevPost->have()) || ($nextPost && $nextPost->have())): ?>
   <div class="surround-post">
     <?php if ($prevPost && $prevPost->have() && $prevPost->next()): ?>
-      <a href="<?php echo $prevPost->permalink; ?>" class="surround-link">
+      <a href="<?php echo htmlspecialchars(clarity_safe_url((string) $prevPost->permalink, '#'), ENT_QUOTES, 'UTF-8'); ?>" class="surround-link">
         <span class="icon-[solar--rewind-back-bold-duotone] rtl-flip"></span>
         <div class="surround-text">
           <strong class="title text-creative"><?php echo clarity_display_text((string) $prevPost->title); ?></strong>
-          <span class="date"><?php echo $prevPost->date('Y-m-d'); ?></span>
+          <span class="date"><?php echo htmlspecialchars((string) $prevPost->date('Y-m-d'), ENT_QUOTES, 'UTF-8'); ?></span>
         </div>
       </a>
     <?php else: ?>
@@ -247,11 +250,11 @@ try {
     <?php endif; ?>
 
     <?php if ($nextPost && $nextPost->have() && $nextPost->next()): ?>
-      <a href="<?php echo $nextPost->permalink; ?>" class="surround-link align-end">
+      <a href="<?php echo htmlspecialchars(clarity_safe_url((string) $nextPost->permalink, '#'), ENT_QUOTES, 'UTF-8'); ?>" class="surround-link align-end">
         <span class="icon-[solar--rewind-forward-bold-duotone] rtl-flip"></span>
         <div class="surround-text">
           <strong class="title text-creative"><?php echo clarity_display_text((string) $nextPost->title); ?></strong>
-          <span class="date"><?php echo $nextPost->date('Y-m-d'); ?></span>
+          <span class="date"><?php echo htmlspecialchars((string) $nextPost->date('Y-m-d'), ENT_QUOTES, 'UTF-8'); ?></span>
         </div>
       </a>
     <?php else: ?>
@@ -272,9 +275,9 @@ try {
 
 <?php
 $user = \Typecho\Widget::widget('Widget_User');
-if (clarity_bool(clarity_opt('enable_edit', '0')) && $user->hasLogin()):
+if (clarity_bool(clarity_opt('enable_edit', '0')) && clarity_can_edit_content($user, $this)):
 ?>
-  <button id="edit-post-btn" class="edit-post-btn" data-url="<?php echo $this->options->adminUrl . 'write-post.php?cid=' . $this->cid; ?>" title="编辑文章">
+  <button id="edit-post-btn" class="edit-post-btn" data-url="<?php echo htmlspecialchars($this->options->adminUrl . 'write-post.php?cid=' . (int) $this->cid, ENT_QUOTES, 'UTF-8'); ?>" title="编辑文章">
     <span class="icon-[ph--pencil-bold]"></span>
   </button>
 <?php endif; ?>
@@ -287,7 +290,7 @@ if (clarity_bool(clarity_opt('enable_edit', '0')) && $user->hasLogin()):
       <div class="poster-card" id="poster-card">
         <div class="poster-header">
           <?php if ($cover !== ''): ?>
-            <img src="<?php echo htmlspecialchars($cover, ENT_QUOTES, 'UTF-8'); ?>" class="poster-cover" alt="<?php $this->title(); ?>" crossorigin="anonymous" />
+            <img src="<?php echo htmlspecialchars($cover, ENT_QUOTES, 'UTF-8'); ?>" class="poster-cover" alt="<?php echo $safePostTitle; ?>" crossorigin="anonymous" />
           <?php endif; ?>
           <div class="poster-gradient"></div>
         </div>
@@ -323,9 +326,9 @@ if (clarity_bool(clarity_opt('enable_edit', '0')) && $user->hasLogin()):
 
 <script>
   (function () {
-    const title = <?php echo json_encode($this->title); ?>;
-    const excerpt = <?php echo json_encode($excerpt); ?>;
-    const siteTitle = <?php echo json_encode($this->options->title); ?>;
+    const title = <?php echo clarity_json_for_script((string) $this->title); ?>;
+    const excerpt = <?php echo clarity_json_for_script($excerpt); ?>;
+    const siteTitle = <?php echo clarity_json_for_script((string) $this->options->title); ?>;
     const url = window.location.href;
 
     const shareBtn = document.getElementById('share-btn');

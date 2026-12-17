@@ -17,56 +17,109 @@ $ownerBirthday = trim((string) clarity_opt('owner_birthday', ''));
 $archivesYears = clarity_bool(clarity_opt('archives_years', '1')) ? 'true' : 'false';
 
 $groups = [];
-$pageSize = 0;
 try {
-    $stat = \Typecho\Widget::widget('Widget_Stat');
-    $pageSize = max(0, (int) ($stat->publishedPostsNum ?? 0));
-} catch (\Throwable $e) {
-}
+    $db = \Typecho\Db::get();
+    $rows = $db->fetchAll(
+        $db->select('cid', 'title', 'slug', 'created', 'type')
+            ->from('table.contents')
+            ->where('table.contents.type = ?', 'post')
+            ->where('table.contents.status = ?', 'publish')
+            ->where('table.contents.created < ?', $this->options->time)
+            ->where("table.contents.password IS NULL OR table.contents.password = ''")
+            ->order('table.contents.created', \Typecho\Db::SORT_DESC)
+    );
 
-if ($pageSize <= 0) {
-    try {
-        $db = \Typecho\Db::get();
-        $counter = $db->fetchObject(
-            $db->select(['COUNT(cid)' => 'num'])
-                ->from('table.contents')
-                ->where('table.contents.type = ?', 'post')
-                ->where('table.contents.status = ?', 'publish')
-        );
-        $pageSize = max(0, (int) ($counter->num ?? 0));
-    } catch (\Throwable $e) {
-        $pageSize = 0;
-    }
-}
+    if (!empty($rows)) {
+        $cids = [];
+        foreach ($rows as $row) {
+            $cid = (int) ($row['cid'] ?? 0);
+            if ($cid > 0) {
+                $cids[] = $cid;
+            }
+        }
 
-try {
-    if ($pageSize > 0) {
-        \Typecho\Widget::widget('Widget_Contents_Post_Recent', 'pageSize=' . $pageSize)->to($archives);
-        while ($archives->next()) {
+        // Batch fetch first category slug per post for route URLs that contain {category}/{directory}
+        $categoryMap = [];
+        if (!empty($cids)) {
             try {
-                $created = (int) ($archives->created ?? 0);
-                if ($created <= 0) {
-                    continue;
+                $catRows = $db->fetchAll(
+                    $db->select('table.relationships.cid', 'table.metas.slug')
+                        ->from('table.relationships')
+                        ->join('table.metas', 'table.relationships.mid = table.metas.mid')
+                        ->where('table.metas.type = ?', 'category')
+                        ->where('table.relationships.cid IN ?', $cids)
+                        ->order('table.metas.order', \Typecho\Db::SORT_ASC)
+                );
+                foreach ($catRows as $catRow) {
+                    $cid = (int) ($catRow['cid'] ?? 0);
+                    if ($cid > 0 && !isset($categoryMap[$cid])) {
+                        $categoryMap[$cid] = (string) ($catRow['slug'] ?? '');
+                    }
                 }
-
-                $year = date('Y', $created);
-                $month = date('n', $created);
-                if (!isset($groups[$year])) {
-                    $groups[$year] = ['year' => $year, 'months' => []];
-                }
-                if (!isset($groups[$year]['months'][$month])) {
-                    $groups[$year]['months'][$month] = [];
-                }
-                $groups[$year]['months'][$month][] = [
-                    'title' => $archives->title ?? '',
-                    'permalink' => $archives->permalink ?? '',
-                    'created' => $created,
-                    'excerpt' => clarity_get_excerpt($archives, 120),
-                    'cover' => clarity_get_cover($archives)
-                ];
             } catch (\Throwable $e) {
+            }
+        }
+
+        // Batch fetch custom cover & summary fields without loading full post bodies
+        $coverMap = [];
+        $summaryMap = [];
+        if (!empty($cids)) {
+            try {
+                $fieldRows = $db->fetchAll(
+                    $db->select('cid', 'name', 'str_value')
+                        ->from('table.fields')
+                        ->where('cid IN ?', $cids)
+                        ->where('name IN ?', ['cover', 'summary'])
+                );
+                foreach ($fieldRows as $fieldRow) {
+                    $cid = (int) ($fieldRow['cid'] ?? 0);
+                    $name = (string) ($fieldRow['name'] ?? '');
+                    $val = trim((string) ($fieldRow['str_value'] ?? ''));
+                    if ($cid <= 0 || $val === '') {
+                        continue;
+                    }
+                    if ($name === 'cover') {
+                        $coverMap[$cid] = clarity_safe_url($val, '');
+                    } elseif ($name === 'summary') {
+                        $summaryMap[$cid] = \Typecho\Common::subStr(clarity_decode_text($val), 0, 120, '...');
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+
+        $indexBase = (string) ($this->options->index ?? '');
+        foreach ($rows as $row) {
+            $cid = (int) ($row['cid'] ?? 0);
+            $created = (int) ($row['created'] ?? 0);
+            if ($cid <= 0 || $created <= 0) {
                 continue;
             }
+
+            $routeRow = $row;
+            $catSlug = $categoryMap[$cid] ?? '';
+            $routeRow['category'] = $catSlug;
+            $routeRow['directory'] = $catSlug;
+            $routeRow['year'] = date('Y', $created);
+            $routeRow['month'] = date('m', $created);
+            $routeRow['day'] = date('d', $created);
+            $permalink = \Typecho\Router::url('post', $routeRow, $indexBase);
+
+            $year = date('Y', $created);
+            $month = date('n', $created);
+            if (!isset($groups[$year])) {
+                $groups[$year] = ['year' => $year, 'months' => []];
+            }
+            if (!isset($groups[$year]['months'][$month])) {
+                $groups[$year]['months'][$month] = [];
+            }
+            $groups[$year]['months'][$month][] = [
+                'title' => (string) ($row['title'] ?? ''),
+                'permalink' => clarity_safe_url($permalink, '#'),
+                'created' => $created,
+                'excerpt' => $summaryMap[$cid] ?? '',
+                'cover' => $coverMap[$cid] ?? '',
+            ];
         }
     }
 } catch (\Throwable $e) {
@@ -94,11 +147,11 @@ if (!empty($groups)) {
           <span class="icon-[ph--caret-down-bold]" style="font-size:0.75em;"></span>
         </div>
         <ul tabindex="0" class="dropdown-content menu bg-base-100 rounded-box z-[9999] w-48 p-2 shadow-lg">
-          <li><a href="<?php echo $this->options->siteUrl; ?>" class="active"><span class="icon-[ph--squares-four-bold]"></span>全部分类</a></li>
+          <li><a href="<?php echo htmlspecialchars((string) $this->options->siteUrl, ENT_QUOTES, 'UTF-8'); ?>" class="active"><span class="icon-[ph--squares-four-bold]"></span>全部分类</a></li>
           <?php $this->widget('Widget_Metas_Category_List')->to($categories); ?>
           <?php while ($categories->next()): ?>
             <li class="cat-level level-<?php echo (int) $categories->levels; ?>">
-              <a href="<?php echo $categories->permalink; ?>">
+              <a href="<?php echo htmlspecialchars((string) $categories->permalink, ENT_QUOTES, 'UTF-8'); ?>">
                 <?php if ($categories->levels > 0): ?>
                   <span class="cat-indent">
                     <?php for ($i = 0; $i < $categories->levels; $i++): ?>
@@ -149,7 +202,7 @@ if (!empty($groups)) {
               ?>
               <li class="article-item" style="--delay: <?php echo $delay; ?>s">
                 <time><?php echo htmlspecialchars((string) $timeText, ENT_QUOTES, 'UTF-8'); ?></time>
-                <a href="<?php echo htmlspecialchars((string) $post['permalink'], ENT_QUOTES, 'UTF-8'); ?>" class="article-link gradient-card" title="<?php echo htmlspecialchars((string) $excerpt, ENT_QUOTES, 'UTF-8'); ?>">
+                <a href="<?php echo htmlspecialchars((string) $post['permalink'], ENT_QUOTES, 'UTF-8'); ?>" class="article-link gradient-card" title="<?php echo htmlspecialchars((string) ($excerpt !== '' ? $excerpt : $post['title']), ENT_QUOTES, 'UTF-8'); ?>">
                   <span class="article-title"><?php echo $postTitle; ?></span>
                   <?php if ($cover !== ''): ?>
                     <img src="<?php echo htmlspecialchars((string) $cover, ENT_QUOTES, 'UTF-8'); ?>" class="article-cover" loading="lazy" alt="<?php echo $postTitle; ?>" />
@@ -171,12 +224,12 @@ if (!empty($groups)) {
   <script>
     (function () {
       document.querySelectorAll('.archive-age').forEach((el) => {
-        const currentYear = parseInt(el.dataset.year);
+        const currentYear = parseInt(el.dataset.year, 10);
         const useSiteStartTime = el.dataset.archivesYears === 'true';
         const startStr = useSiteStartTime ? el.dataset.startYear : el.dataset.ownerBirthday;
 
         if (startStr && startStr.length >= 4) {
-          const startYear = parseInt(startStr.substring(0, 4));
+          const startYear = parseInt(startStr.substring(0, 4), 10);
           const age = currentYear - startYear;
           el.querySelector('.age-num').textContent = age < 0 ? 0 : age;
         } else {

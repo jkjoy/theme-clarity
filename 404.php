@@ -1,7 +1,7 @@
 <?php if (!defined('__TYPECHO_ROOT_DIR__')) exit; ?>
 <?php
 clarity_set('showAside', true);
-clarity_set('pageTitle', null);
+clarity_set('pageTitle', '404 页面未找到');
 clarity_set('isLinksPage', false);
 ?>
 <?php $this->need('header.php'); ?>

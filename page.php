@@ -7,15 +7,16 @@ clarity_set('isLinksPage', false);
 ?>
 <?php $this->need('header.php'); ?>
 <?php
-$cover = clarity_get_cover($this);
+$cover = clarity_safe_url(clarity_get_cover($this), '');
 $centerTitle = clarity_bool(clarity_opt('center_title', '0'));
 $commentCount = $this->commentsNum ?? 0;
 $views = clarity_get_views($this);
+$safePageTitle = clarity_display_text((string) ($this->title ?? ''));
 ?>
 
 <div class="post-header <?php echo ($cover !== '' ? 'has-cover ' : '') . ($centerTitle ? 'center-title' : ''); ?>">
   <?php if ($cover !== ''): ?>
-    <img src="<?php echo htmlspecialchars($cover, ENT_QUOTES, 'UTF-8'); ?>" class="post-cover" alt="<?php $this->title(); ?>" />
+    <img src="<?php echo htmlspecialchars($cover, ENT_QUOTES, 'UTF-8'); ?>" class="post-cover" alt="<?php echo $safePageTitle; ?>" />
   <?php endif; ?>
 
   <div class="post-nav">
@@ -62,9 +63,9 @@ $views = clarity_get_views($this);
 
 <?php
 $user = \Typecho\Widget::widget('Widget_User');
-if (clarity_bool(clarity_opt('enable_edit', '0')) && $user->hasLogin()):
+if (clarity_bool(clarity_opt('enable_edit', '0')) && clarity_can_edit_content($user, $this)):
 ?>
-  <button id="edit-page-btn" class="edit-page-btn" data-url="<?php echo $this->options->adminUrl . 'write-page.php?cid=' . $this->cid; ?>" title="编辑页面">
+  <button id="edit-page-btn" class="edit-page-btn" data-url="<?php echo htmlspecialchars($this->options->adminUrl . 'write-page.php?cid=' . (int) $this->cid, ENT_QUOTES, 'UTF-8'); ?>" title="编辑页面">
     <span class="icon-[ph--pencil-bold]"></span>
   </button>
 <?php endif; ?>
@@ -73,9 +74,9 @@ if (clarity_bool(clarity_opt('enable_edit', '0')) && $user->hasLogin()):
   (function () {
     const shareBtn = document.getElementById('share-btn');
     if (shareBtn) {
-      const title = <?php echo json_encode($this->title); ?>;
+      const title = <?php echo clarity_json_for_script((string) $this->title); ?>;
       const url = window.location.href;
-      const siteTitle = <?php echo json_encode($this->options->title); ?>;
+      const siteTitle = <?php echo clarity_json_for_script((string) $this->options->title); ?>;
       const shareText = `【${siteTitle}】${title}\n\n${url}`;
       shareBtn.addEventListener('click', async () => {
         try {

@@ -5,12 +5,12 @@ $footerLinks = clarity_json_option('footer_links_json', []);
 $showRss = clarity_bool(clarity_opt('footer_show_rss', '1'));
 $showTravellings = clarity_bool(clarity_opt('footer_show_travellings', '1'));
 $siteBase = rtrim((string) $this->options->siteUrl, '/');
-$rssUrl = $siteBase . '/feed';
+$rssUrl = (string) ($this->options->feedUrl ?? ($siteBase . '/feed'));
 $beian = trim((string) clarity_opt('footer_beian', ''));
 $gongan = trim((string) clarity_opt('footer_gongan', ''));
 $enableUptime = clarity_bool(clarity_opt('footer_uptime_kuma', '0'));
-$uptimeBadgeUrl = trim((string) clarity_opt('footer_uptime_kuma_badge', ''));
-$uptimeStatusUrl = trim((string) clarity_opt('footer_uptime_kuma_url', ''));
+$uptimeBadgeUrl = clarity_safe_url((string) clarity_opt('footer_uptime_kuma_badge', ''), '');
+$uptimeStatusUrl = clarity_safe_url((string) clarity_opt('footer_uptime_kuma_url', ''), '');
 $customFooterHtml = trim((string) clarity_opt('footerhtml', ''));
 $isLinksPage = clarity_get('isLinksPage', false);
 $linksRandom = clarity_bool(clarity_opt('links_random', '1'));
@@ -23,31 +23,6 @@ if (isset($_COOKIE['__typecho_notice_type']) && $_COOKIE['__typecho_notice_type'
     $authError = $noticeRaw;
   }
 }
-$authForgotUrl = rtrim((string) $this->options->adminUrl, '/') . '/forgot-password.php';
-$renderIcon = function ($icon) {
-  $icon = trim((string) $icon);
-  if ($icon === '') {
-    return '';
-  }
-  if (preg_match('/icon-\[([a-z0-9]+)--([^\]]+)\]/i', $icon, $match)) {
-    $prefix = strtolower($match[1]);
-    $name = $match[2];
-    $safeName = preg_replace('/[^a-z0-9\-:_]/i', '', $name);
-    $iconName = $prefix . ':' . $safeName;
-    $iconUrl = 'https://api.iconify.design/' . rawurlencode($prefix) . '/' . rawurlencode($safeName) . '.svg';
-    return '<span class="iconify-mask ' . htmlspecialchars($icon, ENT_QUOTES, 'UTF-8') . '" data-icon="' . htmlspecialchars($iconName, ENT_QUOTES, 'UTF-8') . '" style="--icon-url:url(\'' . htmlspecialchars($iconUrl, ENT_QUOTES, 'UTF-8') . '\')"></span>';
-  }
-  if (preg_match('/\\bph\\s+ph-([a-z0-9-]+)\\b/i', $icon, $match)) {
-    $name = strtolower($match[1]);
-    $iconName = 'ph:' . $name;
-    $iconUrl = 'https://api.iconify.design/ph/' . rawurlencode($name) . '.svg';
-    return '<span class="iconify-mask ' . htmlspecialchars($icon, ENT_QUOTES, 'UTF-8') . '" data-icon="' . htmlspecialchars($iconName, ENT_QUOTES, 'UTF-8') . '" style="--icon-url:url(\'' . htmlspecialchars($iconUrl, ENT_QUOTES, 'UTF-8') . '\')"></span>';
-  }
-  if (preg_match('/^(https?:)?\\//i', $icon) || preg_match('/^\\.\\//', $icon) || preg_match('/^\\.\\.\\//', $icon)) {
-    return '<img src="' . htmlspecialchars($icon, ENT_QUOTES, 'UTF-8') . '" alt="" />';
-  }
-  return '<span class="' . htmlspecialchars($icon, ENT_QUOTES, 'UTF-8') . '"></span>';
-};
 ?>
       <footer class="z-footer">
         <nav class="footer-nav">
@@ -57,7 +32,7 @@ $renderIcon = function ($icon) {
               <menu>
                 <?php if ($showRss): ?>
                   <li>
-                    <a href="<?php echo htmlspecialchars($rssUrl, ENT_QUOTES, 'UTF-8'); ?>" target="_blank">
+                    <a href="<?php echo htmlspecialchars(clarity_safe_url($rssUrl, '#'), ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer">
                       <span class="icon-[ph--rss-simple-bold]"></span>
                       <span class="nav-text">RSS 订阅</span>
                     </a>
@@ -65,7 +40,7 @@ $renderIcon = function ($icon) {
                 <?php endif; ?>
                 <?php if ($showTravellings): ?>
                   <li>
-                    <a href="https://www.travellings.cn/go.html" target="_blank">
+                    <a href="https://www.travellings.cn/go.html" target="_blank" rel="noopener noreferrer">
                       <span class="icon-[ph--train-regional-bold]"></span>
                       <span class="nav-text">开往</span>
                     </a>
@@ -73,14 +48,15 @@ $renderIcon = function ($icon) {
                 <?php endif; ?>
                 <?php foreach ($exploreLinks as $link): ?>
                   <?php
-                  $url = $link['url'] ?? '#';
-                  $text = $link['text'] ?? '';
-                  $icon = $link['icon'] ?? '';
+                  if (!is_array($link)) continue;
+                  $url = clarity_safe_url((string) ($link['url'] ?? '#'), '#');
+                  $text = (string) ($link['text'] ?? '');
+                  $icon = (string) ($link['icon'] ?? '');
                   ?>
                   <li>
-                    <a href="<?php echo htmlspecialchars($url, ENT_QUOTES, 'UTF-8'); ?>" target="_blank">
-                      <?php if (!empty($icon)): ?>
-                        <?php echo $renderIcon($icon); ?>
+                    <a href="<?php echo htmlspecialchars($url, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer">
+                      <?php if ($icon !== ''): ?>
+                        <?php echo clarity_render_icon($icon); ?>
                       <?php endif; ?>
                       <span class="nav-text"><?php echo htmlspecialchars($text, ENT_QUOTES, 'UTF-8'); ?></span>
                     </a>
@@ -96,14 +72,15 @@ $renderIcon = function ($icon) {
               <menu>
                 <?php foreach ($footerLinks as $link): ?>
                   <?php
-                  $url = $link['url'] ?? '#';
-                  $text = $link['text'] ?? '';
-                  $icon = $link['icon'] ?? '';
+                  if (!is_array($link)) continue;
+                  $url = clarity_safe_url((string) ($link['url'] ?? '#'), '#');
+                  $text = (string) ($link['text'] ?? '');
+                  $icon = (string) ($link['icon'] ?? '');
                   ?>
                   <li>
-                    <a href="<?php echo htmlspecialchars($url, ENT_QUOTES, 'UTF-8'); ?>" target="_blank">
-                      <?php if (!empty($icon)): ?>
-                        <?php echo $renderIcon($icon); ?>
+                    <a href="<?php echo htmlspecialchars($url, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer">
+                      <?php if ($icon !== ''): ?>
+                        <?php echo clarity_render_icon($icon); ?>
                       <?php endif; ?>
                       <span class="nav-text"><?php echo htmlspecialchars($text, ENT_QUOTES, 'UTF-8'); ?></span>
                     </a>
@@ -117,20 +94,20 @@ $renderIcon = function ($icon) {
             <h3>信息</h3>
             <menu>
               <li>
-                <a href="https://typecho.org" target="_blank">
+                <a href="https://typecho.org" target="_blank" rel="noopener noreferrer">
                   <span class="icon-[ph--cube-bold]"></span>
                   <span class="nav-text">由 Typecho 驱动</span>
                 </a>
               </li>
               <li>
-                <a href="https://github.com/jkjoy/theme-clarity" target="_blank">
+                <a href="https://github.com/jkjoy/theme-clarity" target="_blank" rel="noopener noreferrer">
                   <span class="icon-[ph--mountains-bold]"></span>
-                  <span class="nav-text">主题 Clarity <?php echo CLARITY_VERSION; ?></span>
+                  <span class="nav-text">主题 Clarity <?php echo htmlspecialchars(CLARITY_VERSION, ENT_QUOTES, 'UTF-8'); ?></span>
                 </a>
               </li>
               <?php if ($beian !== ''): ?>
                 <li>
-                  <a href="https://beian.miit.gov.cn/" target="_blank">
+                  <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
                     <img src="<?php $this->options->themeUrl('assets/images/icp.webp'); ?>" alt="ICP" class="beian-icon" />
                     <span class="nav-text"><?php echo htmlspecialchars($beian, ENT_QUOTES, 'UTF-8'); ?></span>
                   </a>
@@ -138,7 +115,7 @@ $renderIcon = function ($icon) {
               <?php endif; ?>
               <?php if ($gongan !== ''): ?>
                 <li>
-                  <a id="gongan-beian-link" href="https://beian.mps.gov.cn/#/query/webSearch" target="_blank">
+                  <a id="gongan-beian-link" href="https://beian.mps.gov.cn/#/query/webSearch" target="_blank" rel="noopener noreferrer">
                     <img src="<?php $this->options->themeUrl('assets/images/gonganbeian.png'); ?>" alt="公安备案" class="beian-icon" />
                     <span id="gongan-beian-text" class="nav-text"><?php echo htmlspecialchars($gongan, ENT_QUOTES, 'UTF-8'); ?></span>
                   </a>
@@ -244,12 +221,11 @@ $renderIcon = function ($icon) {
 
         <button class="auth-submit" type="submit">登录</button>
       </form>
-      <div class="auth-extra-links">
-        <a href="<?php echo htmlspecialchars($authForgotUrl, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer">忘记密码</a>
-        <?php if ($this->options->allowRegister): ?>
+      <?php if ($this->options->allowRegister): ?>
+        <div class="auth-extra-links">
           <a href="<?php $this->options->registerUrl(); ?>">注册账号</a>
-        <?php endif; ?>
-      </div>
+        </div>
+      <?php endif; ?>
     </div>
   </div>
 
@@ -331,7 +307,7 @@ $renderIcon = function ($icon) {
     });
 
     window.randomVisitLink = window.randomVisitLink || function () {
-      const list = window.clarityLinks || [];
+      const list = (window.clarityLinks || []).filter((item) => item && /^https?:\/\//i.test(item.url || ''));
       if (!list.length) return;
       const item = list[Math.floor(Math.random() * list.length)];
       if (window.openShuttle) {
@@ -347,7 +323,7 @@ $renderIcon = function ($icon) {
     };
 
     window.switchTab = window.switchTab || function (btn) {
-      const container = document.getElementById('link-tabs');
+      const container = btn.closest('.custom-tabs-container') || document.getElementById('link-tabs');
       if (!container) return;
       const target = btn.dataset.tab;
       container.querySelectorAll('.custom-tab-item').forEach((el) => el.classList.remove('active'));
@@ -358,6 +334,8 @@ $renderIcon = function ($icon) {
     };
 
     document.querySelectorAll('.copy-btn').forEach((btn) => {
+      if (btn.dataset.copyBound === '1') return;
+      btn.dataset.copyBound = '1';
       btn.addEventListener('click', async () => {
         const text = btn.dataset.copy || '';
         if (!text) return;
@@ -368,7 +346,17 @@ $renderIcon = function ($icon) {
             await navigator.clipboard.writeText(text);
           }
           btn.classList.add('copied');
-          setTimeout(() => btn.classList.remove('copied'), 2000);
+          const icon = btn.querySelector('span');
+          const oldIconClass = icon ? icon.className : '';
+          if (icon && oldIconClass.includes('copy')) {
+            icon.className = 'icon-[ph--check-bold]';
+          }
+          setTimeout(() => {
+            btn.classList.remove('copied');
+            if (icon && oldIconClass.includes('copy')) {
+              icon.className = oldIconClass;
+            }
+          }, 2000);
         } catch (e) {}
       });
     });

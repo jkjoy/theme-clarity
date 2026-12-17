@@ -32,44 +32,32 @@ $showFeatured = !empty($featuredPosts);
   <?php endif; ?>
 
   <menu class="posts-container proper-height">
-    <?php $delayIndex = 0; ?>
-    <?php while ($this->next()): ?>
-      <?php
-      $cover = clarity_get_cover($this);
-      $excerpt = clarity_get_excerpt($this, 120);
-      $views = clarity_get_views($this);
-      $postTitle = clarity_display_text((string) $this->title);
-      ?>
-      <article class="article-card card" style="--delay: <?php echo ($delayIndex * 0.05); ?>s">
-        <a href="<?php $this->permalink(); ?>">
-          <?php if ($cover !== ''): ?>
-            <img src="<?php echo htmlspecialchars($cover, ENT_QUOTES, 'UTF-8'); ?>" class="article-cover" loading="lazy" alt="<?php echo $postTitle; ?>" />
-          <?php elseif ($showDefaultCover): ?>
-            <div class="article-cover default-cover"><span class="default-cover-title"><?php echo $postTitle; ?></span></div>
-          <?php endif; ?>
-        </a>
-        <div class="article-body">
-          <h2 class="article-title text-creative"><a href="<?php $this->permalink(); ?>"><?php echo $postTitle; ?></a></h2>
-          <?php if ($excerpt !== ''): ?>
-            <p class="article-description"><?php echo htmlspecialchars($excerpt, ENT_QUOTES, 'UTF-8'); ?></p>
-          <?php endif; ?>
-          <div class="article-info">
-            <span class="info-item"><span class="icon-[ph--calendar-dots-bold]"></span><time><?php $this->date('Y-m-d'); ?></time></span>
-            <?php if ($this->categories): ?>
-              <span class="info-item article-category"><span class="icon-[ph--folder-bold]"></span><?php $this->category(','); ?></span>
-            <?php endif; ?>
-            <span class="info-item"><span class="icon-[ph--eye-bold]"></span><span><?php echo $views !== null ? $views : 0; ?></span></span>
-            <?php if ($showAuthor): ?>
-              <?php clarity_render_author_capsule($this); ?>
-            <?php endif; ?>
-          </div>
-        </div>
-      </article>
-      <?php $delayIndex++; ?>
-    <?php endwhile; ?>
+    <?php
+    $posts = [];
+    $cids = [];
+    while ($this->next()) {
+        $cid = (int) ($this->cid ?? 0);
+        if ($cid > 0) {
+            $cids[] = $cid;
+        }
+        $posts[] = clone $this;
+    }
+    clarity_views_preload($cids);
+    $delayIndex = 0;
+    foreach ($posts as $postItem) {
+        echo clarity_render_post_card($postItem, [
+            'isSticky' => false,
+            'showDefaultCover' => $showDefaultCover,
+            'showAuthor' => $showAuthor,
+            'showCategory' => true,
+            'delay' => (string) ($delayIndex * 0.05),
+        ]);
+        $delayIndex++;
+    }
+    ?>
   </menu>
 
-  <?php if (!$this->have()): ?>
+  <?php if (empty($posts)): ?>
     <div class="empty-state">
       <span class="icon-[ph--article-bold]"></span>
       <p>暂无内容</p>

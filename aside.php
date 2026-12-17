@@ -5,17 +5,6 @@ $enableAside = clarity_bool(clarity_opt('aside_enable', '1'));
 $showAside = $showAside && $enableAside;
 $enablePostToc = $this->is('post') ? clarity_should_show_toc($this, 'post') : false;
 $enablePageToc = $this->is('page') ? clarity_should_show_toc($this, 'page') : false;
-$widgets = clarity_get_widgets();
-$momentsCount = (int) clarity_opt('moments_widget_count', '3');
-$momentsTitle = clarity_opt('moments_widget_title', '微语');
-$momentsNoText = clarity_opt('moments_widget_no_text', '');
-$moments = $momentsCount > 0 ? clarity_moments_items($momentsCount) : [];
-$momentsPageUrl = clarity_moments_base_url();
-$momentsPageSep = strpos($momentsPageUrl, '?') === false ? '?' : '&';
-$momentsTagLink = function (string $tag) use ($momentsPageUrl, $momentsPageSep): string {
-    return $momentsPageUrl . $momentsPageSep . 'tag=' . urlencode($tag);
-};
-$weatherKey = trim((string) clarity_opt('weather_key', ''));
 ?>
 
 <?php if (!$showAside): ?>
@@ -44,6 +33,13 @@ $weatherKey = trim((string) clarity_opt('weather_key', ''));
 
       <script>
         (function () {
+          function escapeAttr(val) {
+            if (window.CSS && typeof window.CSS.escape === 'function') {
+              return window.CSS.escape(val);
+            }
+            return String(val).replace(/["\\]/g, '\\$&');
+          }
+
           function generateCatalog() {
             const article = document.querySelector('.article');
             const catalogWidget = document.getElementById('catalog-widget');
@@ -70,7 +66,7 @@ $weatherKey = trim((string) clarity_opt('weather_key', ''));
 
             headers.forEach((header, index) => {
               if (!header.id) header.id = 'heading-' + index;
-              const level = parseInt(header.tagName.substring(1));
+              const level = parseInt(header.tagName.substring(1), 10);
               const item = { id: header.id, text: header.textContent, level: level, children: [] };
               while (stack.length > 1 && stack[stack.length - 1].level >= level) {
                 stack.pop();
@@ -94,7 +90,7 @@ $weatherKey = trim((string) clarity_opt('weather_key', ''));
                   const target = document.getElementById(item.id);
                   if (target) {
                     target.scrollIntoView({ behavior: 'smooth' });
-                    history.pushState(null, null, '#' + item.id);
+                    history.pushState(null, null, '#' + encodeURIComponent(item.id));
                     target.classList.remove('toc-highlight');
                     void target.offsetWidth;
                     target.classList.add('toc-highlight');
@@ -116,7 +112,7 @@ $weatherKey = trim((string) clarity_opt('weather_key', ''));
 
             const observerCallback = (entries) => {
               entries.forEach((entry) => {
-                const li = catalogContent.querySelector('li[data-id="' + entry.target.id + '"]');
+                const li = catalogContent.querySelector('li[data-id="' + escapeAttr(entry.target.id) + '"]');
                 if (!li) return;
                 if (entry.isIntersecting) li.classList.add('active');
                 else li.classList.remove('active');
@@ -142,6 +138,10 @@ $weatherKey = trim((string) clarity_opt('weather_key', ''));
       </script>
     <?php endif; ?>
   <?php else: ?>
+    <?php
+    $widgets = clarity_get_widgets();
+    $weatherKey = trim((string) clarity_opt('weather_key', ''));
+    ?>
     <?php foreach ($widgets as $widget): ?>
       <?php switch ($widget):
         case 'stats': ?>
@@ -151,7 +151,7 @@ $weatherKey = trim((string) clarity_opt('weather_key', ''));
               <dl class="dl-group small">
                 <div>
                   <dt>运营时长</dt>
-                  <dd id="site-runtime" title="博客于 <?php echo htmlspecialchars(clarity_opt('site_start_time', '2024-01-01'), ENT_QUOTES, 'UTF-8'); ?> 上线">-</dd>
+                  <dd id="site-runtime" title="博客于 <?php echo htmlspecialchars((string) clarity_opt('site_start_time', '2024-01-01'), ENT_QUOTES, 'UTF-8'); ?> 上线">-</dd>
                 </div>
                 <div>
                   <dt>上次更新</dt>
@@ -167,6 +167,7 @@ $weatherKey = trim((string) clarity_opt('weather_key', ''));
           </section>
           <?php break; ?>
         <?php case 'tech-info': ?>
+          <?php $licenseUrl = clarity_safe_url((string) clarity_opt('license_url', ''), '#'); ?>
           <section class="widget">
             <hgroup class="widget-title text-creative">技术信息</hgroup>
             <div class="widget-body widget-card">
@@ -177,15 +178,15 @@ $weatherKey = trim((string) clarity_opt('weather_key', ''));
                 </div>
                 <div>
                   <dt>文章许可</dt>
-                  <dd><a href="<?php echo htmlspecialchars(clarity_opt('license_url', ''), ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer"><?php echo htmlspecialchars(clarity_opt('license', ''), ENT_QUOTES, 'UTF-8'); ?></a></dd>
+                  <dd><a href="<?php echo htmlspecialchars($licenseUrl, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer"><?php echo htmlspecialchars((string) clarity_opt('license', ''), ENT_QUOTES, 'UTF-8'); ?></a></dd>
                 </div>
                 <div>
                   <dt>规范域名</dt>
-                  <dd class="domain-text" title="<?php echo htmlspecialchars($this->options->siteUrl, ENT_QUOTES, 'UTF-8'); ?>">
+                  <dd class="domain-text" title="<?php echo htmlspecialchars((string) $this->options->siteUrl, ENT_QUOTES, 'UTF-8'); ?>">
                     <?php
-                    $cleanUrl = preg_replace('#^https?://#', '', $this->options->siteUrl);
-                    $cleanUrl = preg_replace('#^www\.#', '', $cleanUrl);
-                    $cleanUrl = rtrim($cleanUrl, '/');
+                    $cleanUrl = preg_replace('#^https?://#', '', (string) $this->options->siteUrl);
+                    $cleanUrl = preg_replace('#^www\.#', '', (string) $cleanUrl);
+                    $cleanUrl = rtrim((string) $cleanUrl, '/');
                     echo htmlspecialchars($cleanUrl, ENT_QUOTES, 'UTF-8');
                     ?>
                   </dd>
@@ -195,7 +196,7 @@ $weatherKey = trim((string) clarity_opt('weather_key', ''));
                 <div class="expand-content" x-show="expand" x-collapse>
                   <dl class="dl-group small build-info">
                     <div><dt>Theme</dt><dd>Clarity</dd></div>
-                    <div><dt>Version</dt><dd><?php echo CLARITY_VERSION; ?></dd></div>
+                    <div><dt>Version</dt><dd><?php echo htmlspecialchars(CLARITY_VERSION, ENT_QUOTES, 'UTF-8'); ?></dd></div>
                     <div><dt>Framework</dt><dd>Typecho</dd></div>
                   </dl>
                 </div>
@@ -209,9 +210,14 @@ $weatherKey = trim((string) clarity_opt('weather_key', ''));
           <?php break; ?>
         <?php case 'weather': ?>
           <?php if ($weatherKey !== ''): ?>
+            <?php
+            $weatherProxyBase = (string) ($this->options->index ?? $this->options->siteUrl);
+            $weatherProxySep = strpos($weatherProxyBase, '?') === false ? '?' : '&';
+            $weatherProxyUrl = $weatherProxyBase . $weatherProxySep . 'clarity_action=weather';
+            ?>
             <section class="widget">
               <hgroup class="widget-title text-creative">天气预报</hgroup>
-              <div class="widget-body widget-card" id="weather-container" data-key="<?php echo htmlspecialchars($weatherKey, ENT_QUOTES, 'UTF-8'); ?>" data-icon-base="<?php $this->options->themeUrl('assets/images'); ?>">
+              <div class="widget-body widget-card" id="weather-container" data-api="<?php echo htmlspecialchars($weatherProxyUrl, ENT_QUOTES, 'UTF-8'); ?>" data-icon-base="<?php $this->options->themeUrl('assets/images'); ?>">
                 <div class="weather-init" style="display:flex;align-items:center;justify-content:center;gap:.5em;padding:.75rem 1rem;font-size:.9em;color:var(--c-text-3);">
                   <span class="icon-[ph--spinner] animate-spin"></span>
                   <span>加载中...</span>
@@ -221,16 +227,16 @@ $weatherKey = trim((string) clarity_opt('weather_key', ''));
                 (function initWeather() {
                   const container = document.getElementById('weather-container');
                   if (!container) return;
+                  const mount = () => {
+                    if (window.mountWeather) {
+                      container.innerHTML = '';
+                      window.mountWeather(container, container.dataset.api, container.dataset.iconBase);
+                    }
+                  };
                   if (window.mountWeather) {
-                    container.innerHTML = '';
-                    window.mountWeather(container, container.dataset.key, container.dataset.iconBase);
+                    mount();
                   } else {
-                    window.addEventListener('load', function () {
-                      if (window.mountWeather) {
-                        container.innerHTML = '';
-                        window.mountWeather(container, container.dataset.key, container.dataset.iconBase);
-                      }
-                    });
+                    window.addEventListener('load', mount);
                   }
                 })();
               </script>
@@ -238,36 +244,50 @@ $weatherKey = trim((string) clarity_opt('weather_key', ''));
           <?php endif; ?>
           <?php break; ?>
         <?php case 'moments': ?>
+          <?php
+          $momentsCount = (int) clarity_opt('moments_widget_count', '3');
+          $momentsTitle = (string) clarity_opt('moments_widget_title', '微语');
+          $momentsNoText = (string) clarity_opt('moments_widget_no_text', '');
+          $moments = $momentsCount > 0 ? clarity_moments_items($momentsCount) : [];
+          $momentsPageUrl = clarity_moments_base_url();
+          $momentsPageSep = strpos($momentsPageUrl, '?') === false ? '?' : '&';
+          $momentsTagLink = function (string $tag) use ($momentsPageUrl, $momentsPageSep): string {
+              return $momentsPageUrl . $momentsPageSep . 'tag=' . urlencode($tag);
+          };
+          ?>
           <section class="widget">
             <hgroup class="widget-title">
               <span class="title-text text-creative"><?php echo htmlspecialchars($momentsTitle, ENT_QUOTES, 'UTF-8'); ?></span>
-              <a href="<?php echo htmlspecialchars($momentsPageUrl, ENT_QUOTES, 'UTF-8'); ?>" aria-label="查看全部" title="查看全部">
+              <a href="<?php echo htmlspecialchars(clarity_safe_url($momentsPageUrl, '#'), ENT_QUOTES, 'UTF-8'); ?>" aria-label="查看全部" title="查看全部">
                 <span class="icon-[ph--arrow-right-bold]"></span>
               </a>
             </hgroup>
-            <div class="widget-body widget-card moments-widget" data-title="<?php echo htmlspecialchars($momentsTitle, ENT_QUOTES, 'UTF-8'); ?>" data-no-text="<?php echo htmlspecialchars($momentsNoText, ENT_QUOTES, 'UTF-8'); ?>">
+            <div class="widget-body widget-card moments-widget">
               <?php
               $shown = 0;
               foreach ($moments as $moment):
                   if ($shown >= $momentsCount) break;
+                  if (!is_array($moment)) continue;
                   $statusRaw = strtolower(trim((string) ($moment['status'] ?? 'public')));
                   $isPrivateMoment = $statusRaw === 'private';
-                  $content = $isPrivateMoment ? '当前瞬间为私密状态，已隐藏' : ($moment['content'] ?? '');
-                  $time = $moment['time'] ?? '';
-                  $tags = $moment['tags'] ?? [];
-                  if (!is_array($tags)) {
-                      $tags = [];
+                  $rawContent = $isPrivateMoment ? '当前瞬间为私密状态，已隐藏' : (string) ($moment['content'] ?? '');
+                  $hasMedia = $isPrivateMoment ? false : !empty($moment['media']);
+                  $displayText = $isPrivateMoment
+                      ? '当前瞬间为私密状态，已隐藏'
+                      : clarity_moment_plain_summary($rawContent, $hasMedia, $momentsTitle, $momentsNoText);
+                  if ($displayText === '') {
+                      continue;
                   }
+                  $time = (string) ($moment['time'] ?? '');
+                  $tags = isset($moment['tags']) && is_array($moment['tags']) ? $moment['tags'] : [];
                   if ($isPrivateMoment) {
                       $tags = [];
                   }
-                  $url = $moment['url'] ?? '#';
-                  $hasMedia = $isPrivateMoment ? false : !empty($moment['media']);
+                  $url = clarity_safe_url((string) ($moment['url'] ?? '#'), '#');
                   $shown++;
               ?>
                 <article class="moment-item" data-has-media="<?php echo $hasMedia ? 'true' : 'false'; ?>">
-                  <script type="text/plain" class="moment-raw-html"><?php echo $content; ?></script>
-                  <a class="moment-content" href="<?php echo htmlspecialchars($url, ENT_QUOTES, 'UTF-8'); ?>"></a>
+                  <a class="moment-content" href="<?php echo htmlspecialchars($url, ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($displayText, ENT_QUOTES, 'UTF-8'); ?></a>
                   <div class="moment-meta">
                     <time class="moment-time" datetime="<?php echo htmlspecialchars($time, ENT_QUOTES, 'UTF-8'); ?>">
                       <span class="icon-[ph--clock-bold]"></span>
@@ -276,8 +296,8 @@ $weatherKey = trim((string) clarity_opt('weather_key', ''));
                     <?php if (!empty($tags)): ?>
                       <div class="moment-tags">
                         <?php foreach (array_slice($tags, 0, 2) as $tag): ?>
-                          <a class="moment-tag" href="<?php echo htmlspecialchars($momentsTagLink((string) $tag), ENT_QUOTES, 'UTF-8'); ?>">
-                            <span class="tag-hash">#</span><span><?php echo htmlspecialchars($tag, ENT_QUOTES, 'UTF-8'); ?></span>
+                          <a class="moment-tag" href="<?php echo htmlspecialchars(clarity_safe_url($momentsTagLink((string) $tag), '#'), ENT_QUOTES, 'UTF-8'); ?>">
+                            <span class="tag-hash">#</span><span><?php echo htmlspecialchars((string) $tag, ENT_QUOTES, 'UTF-8'); ?></span>
                           </a>
                         <?php endforeach; ?>
                       </div>
@@ -291,84 +311,47 @@ $weatherKey = trim((string) clarity_opt('weather_key', ''));
                   暂无微语
                 </div>
               <?php endif; ?>
-              <script>
-                (function () {
-                  const widget = document.querySelector('.moments-widget');
-                  if (!widget) return;
-                  const items = Array.from(widget.querySelectorAll('.moment-item'));
-                  const momentsTitle = widget.dataset.title || '微语';
-                  const noTextConfig = widget.dataset.noText;
-                  if (!items.length) return;
-                  const parser = new DOMParser();
-                  const run = () => {
-                    items.forEach((item) => {
-                      const rawHtmlScript = item.querySelector('.moment-raw-html');
-                      const raw = rawHtmlScript ? rawHtmlScript.textContent || rawHtmlScript.innerText || '' : '';
-                      let displayText = '';
-                      let hasMedia = item.dataset.hasMedia === 'true';
-                      if (raw) {
-                        const doc = parser.parseFromString(raw, 'text/html');
-                        const tagElements = doc.querySelectorAll('.tag');
-                        tagElements.forEach((tag) => { tag.textContent = ''; });
-                        const text = doc.body.textContent || doc.body.innerText || '';
-                        displayText = text.trim();
-                        const mediaSelectors = ['img[src]','video[src]','audio[src]','figure[data-content-type="image"]','figure[data-content-type="video"]','iframe[src]','source[src]'];
-                        hasMedia = hasMedia || mediaSelectors.some((selector) => doc.querySelector(selector));
-                      }
-                      if (!displayText) {
-                        if (hasMedia) {
-                          if (noTextConfig && noTextConfig.trim()) displayText = noTextConfig.trim();
-                          else displayText = `此${momentsTitle}无文字，请点击查看。`;
-                        } else {
-                          item.style.display = 'none';
-                          return;
-                        }
-                      }
-                      const content = item.querySelector('.moment-content');
-                      if (content) content.textContent = displayText;
-                    });
-                  };
-                  window.requestIdleCallback ? requestIdleCallback(run) : run();
-                })();
-              </script>
             </div>
           </section>
           <?php break; ?>
         <?php case 'community': ?>
-          <?php $communityImage = trim((string) clarity_opt('community_image', '')); ?>
+          <?php $communityImage = clarity_safe_url((string) clarity_opt('community_image', ''), ''); ?>
           <?php if ($communityImage !== ''): ?>
             <section class="widget dim">
-              <hgroup class="widget-title text-creative"><?php echo htmlspecialchars(clarity_opt('community_title', '博客/技术社区'), ENT_QUOTES, 'UTF-8'); ?></hgroup>
+              <hgroup class="widget-title text-creative"><?php echo htmlspecialchars((string) clarity_opt('community_title', '博客/技术社区'), ENT_QUOTES, 'UTF-8'); ?></hgroup>
               <div class="widget-body widget-card with-bg">
                 <img class="bg-img bg-right" src="<?php echo htmlspecialchars($communityImage, ENT_QUOTES, 'UTF-8'); ?>" alt="" loading="lazy" />
-                <div class="comm-title text-creative"><?php echo htmlspecialchars(clarity_opt('community_name', '技术交流群'), ENT_QUOTES, 'UTF-8'); ?></div>
+                <div class="comm-title text-creative"><?php echo htmlspecialchars((string) clarity_opt('community_name', '技术交流群'), ENT_QUOTES, 'UTF-8'); ?></div>
                 <p class="comm-tip">
                   <span class="icon-[ph--chat-circle-dots-bold]"></span>
-                  <span><?php echo htmlspecialchars(clarity_opt('community_desc', ''), ENT_QUOTES, 'UTF-8'); ?></span>
+                  <span><?php echo htmlspecialchars((string) clarity_opt('community_desc', ''), ENT_QUOTES, 'UTF-8'); ?></span>
                 </p>
               </div>
             </section>
           <?php endif; ?>
           <?php break; ?>
         <?php case 'sponsor': ?>
+          <?php
+          $sponsorUrl = clarity_safe_url((string) clarity_opt('sponsor_url', '#'), '#');
+          $sponsorLogo = clarity_safe_url((string) clarity_opt('sponsor_logo', ''), '');
+          ?>
           <section class="widget dim">
-            <hgroup class="widget-title text-creative"><?php echo htmlspecialchars(clarity_opt('sponsor_title', '云计算支持'), ENT_QUOTES, 'UTF-8'); ?></hgroup>
-            <a href="<?php echo htmlspecialchars(clarity_opt('sponsor_url', '#'), ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer" class="widget-body widget-card with-bg sponsor-card">
-              <?php $sponsorLogo = trim((string) clarity_opt('sponsor_logo', '')); ?>
+            <hgroup class="widget-title text-creative"><?php echo htmlspecialchars((string) clarity_opt('sponsor_title', '云计算支持'), ENT_QUOTES, 'UTF-8'); ?></hgroup>
+            <a href="<?php echo htmlspecialchars($sponsorUrl, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer" class="widget-body widget-card with-bg sponsor-card">
               <?php if ($sponsorLogo !== ''): ?>
                 <img class="bg-img bg-right" src="<?php echo htmlspecialchars($sponsorLogo, ENT_QUOTES, 'UTF-8'); ?>" alt="" loading="lazy" />
               <?php endif; ?>
-              <div class="sponsor-name text-creative"><?php echo htmlspecialchars(clarity_opt('sponsor_name', '赞助商'), ENT_QUOTES, 'UTF-8'); ?></div>
+              <div class="sponsor-name text-creative"><?php echo htmlspecialchars((string) clarity_opt('sponsor_name', '赞助商'), ENT_QUOTES, 'UTF-8'); ?></div>
               <p class="sponsor-tip">
                 <span class="icon-[ph--cloud-bold]"></span>
-                <span><?php echo htmlspecialchars(clarity_opt('sponsor_desc', '提供云计算服务'), ENT_QUOTES, 'UTF-8'); ?></span>
+                <span><?php echo htmlspecialchars((string) clarity_opt('sponsor_desc', '提供云计算服务'), ENT_QUOTES, 'UTF-8'); ?></span>
               </p>
             </a>
           </section>
           <?php break; ?>
         <?php case 'custom': ?>
           <section class="widget">
-            <hgroup class="widget-title text-creative"><?php echo htmlspecialchars(clarity_opt('aside_custom_title', '自定义'), ENT_QUOTES, 'UTF-8'); ?></hgroup>
+            <hgroup class="widget-title text-creative"><?php echo htmlspecialchars((string) clarity_opt('aside_custom_title', '自定义'), ENT_QUOTES, 'UTF-8'); ?></hgroup>
             <div class="widget-body widget-card"><?php echo clarity_opt('aside_custom_html', ''); ?></div>
           </section>
           <?php break; ?>
@@ -378,20 +361,22 @@ $weatherKey = trim((string) clarity_opt('weather_key', ''));
 
   <script>
     (function () {
-      const startTime = '<?php echo htmlspecialchars(clarity_opt('site_start_time', ''), ENT_QUOTES, 'UTF-8'); ?>';
+      const startTime = <?php echo clarity_json_for_script((string) clarity_opt('site_start_time', '')); ?>;
       if (startTime) {
         const start = new Date(startTime).getTime();
-        const now = Date.now();
-        const days = Math.floor((now - start) / (1000 * 60 * 60 * 24));
-        const years = Math.floor(days / 365);
-        const remainingDays = days % 365;
-        const months = Math.floor(remainingDays / 30);
-        let text = '';
-        if (years > 0) text += years + '年';
-        if (months > 0) text += months + '个月';
-        if (years === 0 && months === 0) text = days + '天';
-        const el = document.getElementById('site-runtime');
-        if (el) el.textContent = text;
+        if (!Number.isNaN(start)) {
+          const now = Date.now();
+          const days = Math.max(0, Math.floor((now - start) / (1000 * 60 * 60 * 24)));
+          const years = Math.floor(days / 365);
+          const remainingDays = days % 365;
+          const months = Math.floor(remainingDays / 30);
+          let text = '';
+          if (years > 0) text += years + '年';
+          if (months > 0) text += months + '个月';
+          if (years === 0 && months === 0) text = days + '天';
+          const el = document.getElementById('site-runtime');
+          if (el) el.textContent = text;
+        }
       }
 
       document.querySelectorAll('.time-ago').forEach((el) => {

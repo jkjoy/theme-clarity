@@ -14,20 +14,18 @@ clarity_set('isLinksPage', true);
 <?php $this->need('header.php'); ?>
 <?php
 $logoFallback = \Typecho\Common::url('assets/images/logo.svg', $this->options->themeUrl);
-$logo = clarity_site_logo($logoFallback);
-$showTitle = clarity_bool(clarity_opt('show_title', '1'));
-$emojiTail = trim((string) clarity_opt('emoji_tail', ''));
+$logo = clarity_safe_url(clarity_site_logo($logoFallback), $logoFallback);
 $siteSubtitle = trim((string) clarity_opt('subtitle', $this->options->description));
 $groups = clarity_links_groups();
 
 $myInfoRaw = trim((string) clarity_opt('links_my_info', ''));
 $myInfo = $myInfoRaw !== '' ? json_decode($myInfoRaw, true) : [];
 if (!is_array($myInfo)) $myInfo = [];
-$myTitle = $myInfo['title'] ?? $this->options->title;
-$myUrl = $myInfo['url'] ?? $this->options->siteUrl;
-$myLogo = $myInfo['logo'] ?? $logo;
-$myDesc = $myInfo['description'] ?? $siteSubtitle;
-$myRss = $myInfo['rss'] ?? $this->options->feedUrl;
+$myTitle = (string) ($myInfo['title'] ?? $this->options->title);
+$myUrl = clarity_safe_url((string) ($myInfo['url'] ?? $this->options->siteUrl), (string) $this->options->siteUrl);
+$myLogo = clarity_safe_url((string) ($myInfo['logo'] ?? $logo), '');
+$myDesc = (string) ($myInfo['description'] ?? $siteSubtitle);
+$myRss = clarity_safe_url((string) ($myInfo['rss'] ?? $this->options->feedUrl), '');
 $linksApply = trim((string) clarity_opt('links_apply', ''));
 $enhancementEnabled = isset($this->options->plugins['activated']['Enhancement']);
 $enhancementTurnstileRequired = $enhancementEnabled && class_exists('Enhancement_Plugin') && Enhancement_Plugin::turnstileReady();
@@ -42,49 +40,19 @@ if (is_array($groups)) {
         if (!is_array($links)) continue;
         foreach ($links as $link) {
             if (!is_array($link)) continue;
+            $safeLinkUrl = clarity_safe_url((string) ($link['url'] ?? ''), '');
             $flatLinks[] = [
-                'name' => $link['name'] ?? $link['title'] ?? '',
-                'url' => $link['url'] ?? '',
-                'logo' => $link['logo'] ?? '',
-                'desc' => $link['desc'] ?? $link['description'] ?? ''
+                'name' => (string) ($link['name'] ?? $link['title'] ?? ''),
+                'url' => $safeLinkUrl,
+                'logo' => clarity_safe_url((string) ($link['logo'] ?? ''), ''),
+                'desc' => (string) ($link['desc'] ?? $link['description'] ?? ''),
             ];
         }
     }
 }
 ?>
 
-<div class="clarity-header mobile-only">
-  <?php if ($emojiTail !== ''): ?>
-    <div class="emoji-tail">
-      <?php
-      $emojis = array_filter(array_map('trim', explode(',', $emojiTail)));
-      foreach ($emojis as $index => $emoji):
-      ?>
-        <span class="split-char" style="--delay: <?php echo ($index * 0.6 - 3); ?>s"><?php echo $emoji; ?></span>
-      <?php endforeach; ?>
-    </div>
-  <?php endif; ?>
-
-  <a href="<?php echo $this->options->siteUrl; ?>">
-    <?php if ($logo): ?>
-      <img src="<?php echo htmlspecialchars($logo, ENT_QUOTES, 'UTF-8'); ?>" class="clarity-logo<?php echo $showTitle ? ' circle' : ''; ?>" alt="<?php echo htmlspecialchars($this->options->title, ENT_QUOTES, 'UTF-8'); ?>" />
-    <?php endif; ?>
-  </a>
-
-  <?php if ($showTitle): ?>
-    <div class="clarity-text">
-      <div class="header-title">
-        <?php
-        $chars = preg_split('//u', $this->options->title, -1, PREG_SPLIT_NO_EMPTY);
-        foreach ($chars as $idx => $char):
-        ?>
-          <span class="split-char" style="--delay: <?php echo (($idx + 1) * 0.1); ?>s"><?php echo htmlspecialchars($char, ENT_QUOTES, 'UTF-8'); ?></span>
-        <?php endforeach; ?>
-      </div>
-      <div class="header-subtitle"><?php echo htmlspecialchars($linksTitle, ENT_QUOTES, 'UTF-8'); ?></div>
-    </div>
-  <?php endif; ?>
-</div>
+<?php clarity_render_brand_header($linksTitle, true); ?>
 
 <div class="links-page">
   <?php if (is_array($groups)): ?>
@@ -106,39 +74,39 @@ if (is_array($groups)) {
           <?php foreach ($links as $link): ?>
             <?php
             if (!is_array($link)) continue;
-            $name = $link['name'] ?? $link['title'] ?? '';
-            $url = $link['url'] ?? '#';
-            $logoUrl = $link['logo'] ?? '';
-            $desc = $link['desc'] ?? $link['description'] ?? '';
-            $domain = preg_replace('#^https?://#', '', (string) $url);
+            $name = (string) ($link['name'] ?? $link['title'] ?? '');
+            $url = clarity_safe_url((string) ($link['url'] ?? '#'), '#');
+            $logoUrl = clarity_safe_url((string) ($link['logo'] ?? ''), '');
+            $desc = (string) ($link['desc'] ?? $link['description'] ?? '');
+            $domain = preg_replace('#^https?://#', '', $url);
             ?>
             <li>
-              <div class="feed-card-wrapper" data-link="<?php echo htmlspecialchars((string) $url, ENT_QUOTES, 'UTF-8'); ?>">
-                <a href="<?php echo htmlspecialchars((string) $url, ENT_QUOTES, 'UTF-8'); ?>" class="feed-card gradient-card" target="_blank" rel="noopener noreferrer">
+              <div class="feed-card-wrapper" data-link="<?php echo htmlspecialchars($url, ENT_QUOTES, 'UTF-8'); ?>">
+                <a href="<?php echo htmlspecialchars($url, ENT_QUOTES, 'UTF-8'); ?>" class="feed-card gradient-card" target="_blank" rel="noopener noreferrer">
                   <div class="avatar">
                     <?php if ($logoUrl !== ''): ?>
-                      <img src="<?php echo htmlspecialchars((string) $logoUrl, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars((string) $name, ENT_QUOTES, 'UTF-8'); ?>" loading="lazy" />
+                      <img src="<?php echo htmlspecialchars($logoUrl, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($name, ENT_QUOTES, 'UTF-8'); ?>" loading="lazy" />
                     <?php else: ?>
                       <span class="icon-[ph--link-bold]"></span>
                     <?php endif; ?>
                   </div>
-                  <span class="author"><?php echo htmlspecialchars((string) $name, ENT_QUOTES, 'UTF-8'); ?></span>
+                  <span class="author"><?php echo htmlspecialchars($name, ENT_QUOTES, 'UTF-8'); ?></span>
                 </a>
 
                 <div class="feed-tooltip">
                   <div class="site-content">
                     <?php if ($logoUrl !== ''): ?>
-                      <img class="site-icon" src="<?php echo htmlspecialchars((string) $logoUrl, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars((string) $name, ENT_QUOTES, 'UTF-8'); ?>" />
+                      <img class="site-icon" src="<?php echo htmlspecialchars($logoUrl, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($name, ENT_QUOTES, 'UTF-8'); ?>" />
                     <?php else: ?>
                       <span class="icon-[ph--link-bold]"></span>
                     <?php endif; ?>
                     <div class="site-info">
-                      <h4 class="text-creative"><?php echo htmlspecialchars((string) $name, ENT_QUOTES, 'UTF-8'); ?></h4>
+                      <h4 class="text-creative"><?php echo htmlspecialchars($name, ENT_QUOTES, 'UTF-8'); ?></h4>
                       <code class="domain"><?php echo htmlspecialchars((string) $domain, ENT_QUOTES, 'UTF-8'); ?></code>
                     </div>
                   </div>
                   <div class="desc-content">
-                    <p><?php echo htmlspecialchars((string) $desc, ENT_QUOTES, 'UTF-8'); ?></p>
+                    <p><?php echo htmlspecialchars($desc, ENT_QUOTES, 'UTF-8'); ?></p>
                   </div>
                 </div>
               </div>
@@ -163,50 +131,50 @@ if (is_array($groups)) {
           <div class="my-feed-card gradient-card">
             <div class="avatar">
               <?php if ($myLogo !== ''): ?>
-                <img src="<?php echo htmlspecialchars((string) $myLogo, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars((string) $myTitle, ENT_QUOTES, 'UTF-8'); ?>" />
+                <img src="<?php echo htmlspecialchars($myLogo, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($myTitle, ENT_QUOTES, 'UTF-8'); ?>" />
               <?php else: ?>
                 <span class="icon-[ph--planet-bold]"></span>
               <?php endif; ?>
             </div>
             <div class="info">
-              <span class="author"><?php echo htmlspecialchars((string) $myTitle, ENT_QUOTES, 'UTF-8'); ?></span>
-              <span class="title"><?php echo htmlspecialchars((string) $myDesc, ENT_QUOTES, 'UTF-8'); ?></span>
+              <span class="author"><?php echo htmlspecialchars($myTitle, ENT_QUOTES, 'UTF-8'); ?></span>
+              <span class="title"><?php echo htmlspecialchars($myDesc, ENT_QUOTES, 'UTF-8'); ?></span>
             </div>
           </div>
 
           <div class="copy-fields">
             <div class="copy-item">
               <span class="prompt">名称</span>
-              <div class="code"><?php echo htmlspecialchars((string) $myTitle, ENT_QUOTES, 'UTF-8'); ?></div>
-              <button class="operation copy-btn" aria-label="复制" data-copy="<?php echo htmlspecialchars((string) $myTitle, ENT_QUOTES, 'UTF-8'); ?>">
+              <div class="code"><?php echo htmlspecialchars($myTitle, ENT_QUOTES, 'UTF-8'); ?></div>
+              <button class="operation copy-btn" aria-label="复制" data-copy="<?php echo htmlspecialchars($myTitle, ENT_QUOTES, 'UTF-8'); ?>">
                 <span class="icon-[ph--copy-bold]"></span>
               </button>
             </div>
             <div class="copy-item">
               <span class="prompt">网址</span>
-              <div class="code"><?php echo htmlspecialchars((string) $myUrl, ENT_QUOTES, 'UTF-8'); ?></div>
-              <button class="operation copy-btn" aria-label="复制" data-copy="<?php echo htmlspecialchars((string) $myUrl, ENT_QUOTES, 'UTF-8'); ?>">
+              <div class="code"><?php echo htmlspecialchars($myUrl, ENT_QUOTES, 'UTF-8'); ?></div>
+              <button class="operation copy-btn" aria-label="复制" data-copy="<?php echo htmlspecialchars($myUrl, ENT_QUOTES, 'UTF-8'); ?>">
                 <span class="icon-[ph--copy-bold]"></span>
               </button>
             </div>
             <div class="copy-item">
               <span class="prompt">Logo</span>
-              <div class="code"><?php echo htmlspecialchars((string) $myLogo, ENT_QUOTES, 'UTF-8'); ?></div>
-              <button class="operation copy-btn" aria-label="复制" data-copy="<?php echo htmlspecialchars((string) $myLogo, ENT_QUOTES, 'UTF-8'); ?>">
+              <div class="code"><?php echo htmlspecialchars($myLogo, ENT_QUOTES, 'UTF-8'); ?></div>
+              <button class="operation copy-btn" aria-label="复制" data-copy="<?php echo htmlspecialchars($myLogo, ENT_QUOTES, 'UTF-8'); ?>">
                 <span class="icon-[ph--copy-bold]"></span>
               </button>
             </div>
             <div class="copy-item">
               <span class="prompt">描述</span>
-              <div class="code"><?php echo htmlspecialchars((string) $myDesc, ENT_QUOTES, 'UTF-8'); ?></div>
-              <button class="operation copy-btn" aria-label="复制" data-copy="<?php echo htmlspecialchars((string) $myDesc, ENT_QUOTES, 'UTF-8'); ?>">
+              <div class="code"><?php echo htmlspecialchars($myDesc, ENT_QUOTES, 'UTF-8'); ?></div>
+              <button class="operation copy-btn" aria-label="复制" data-copy="<?php echo htmlspecialchars($myDesc, ENT_QUOTES, 'UTF-8'); ?>">
                 <span class="icon-[ph--copy-bold]"></span>
               </button>
             </div>
             <div class="copy-item">
               <span class="prompt">RSS</span>
-              <div class="code"><?php echo htmlspecialchars((string) $myRss, ENT_QUOTES, 'UTF-8'); ?></div>
-              <button class="operation copy-btn" aria-label="复制" data-copy="<?php echo htmlspecialchars((string) $myRss, ENT_QUOTES, 'UTF-8'); ?>">
+              <div class="code"><?php echo htmlspecialchars($myRss, ENT_QUOTES, 'UTF-8'); ?></div>
+              <button class="operation copy-btn" aria-label="复制" data-copy="<?php echo htmlspecialchars($myRss, ENT_QUOTES, 'UTF-8'); ?>">
                 <span class="icon-[ph--copy-bold]"></span>
               </button>
             </div>
@@ -254,7 +222,7 @@ if (is_array($groups)) {
                   <input type="hidden" name="user" value="" />
                   <input type="hidden" name="do" value="submit" />
                   <div class="comment-actions">
-                    <?php if ($enhancementTurnstileRequired):echo Enhancement_Plugin::turnstileRenderBlock('link-submit'); endif; ?>
+                    <?php if ($enhancementTurnstileRequired): echo Enhancement_Plugin::turnstileRenderBlock('link-submit'); endif; ?>
                     <button type="submit" class="z-btn primary" id="enhancement-submit-btn">
                       <span class="icon-[ph--paper-plane-right-bold]"></span>
                       <span>提交申请</span>
@@ -291,7 +259,7 @@ if (is_array($groups)) {
     verifyType: 'email',
     turnstileRequired: <?php echo $enhancementTurnstileRequired ? 'true' : 'false'; ?>
   };
-  window.clarityLinks = <?php echo json_encode($flatLinks, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
+  window.clarityLinks = <?php echo clarity_json_for_script($flatLinks); ?>;
 
   window.randomVisitLink = window.randomVisitLink || function () {
     const linkCards = document.querySelectorAll('.feed-card-wrapper[data-link]');
@@ -306,7 +274,12 @@ if (is_array($groups)) {
         logo: card.querySelector('.avatar img')?.src || '',
         desc: card.querySelector('.desc-content p')?.textContent?.trim() || ''
       }))
-      .filter((item) => item.url);
+      .filter((item) => /^https?:\/\//i.test(item.url));
+
+    if (linksInfo.length === 0) {
+      alert('暂无友链可访问');
+      return;
+    }
 
     const randomLink = linksInfo[Math.floor(Math.random() * linksInfo.length)];
     if (window.openShuttle) {
@@ -338,7 +311,15 @@ if (is_array($groups)) {
 
       const showMessage = (text, type = 'info') => {
         if (!messageBox) return;
-        messageBox.innerHTML = `<span class="msg-icon">${iconMap[type] || 'i'}</span><span class="msg-text">${text}</span>`;
+        messageBox.textContent = '';
+        const iconSpan = document.createElement('span');
+        iconSpan.className = 'msg-icon';
+        iconSpan.textContent = iconMap[type] || 'i';
+        const textSpan = document.createElement('span');
+        textSpan.className = 'msg-text';
+        textSpan.textContent = String(text || '');
+        messageBox.appendChild(iconSpan);
+        messageBox.appendChild(textSpan);
         messageBox.className = `submit-message ${type}`;
         messageBox.style.display = 'flex';
         setTimeout(() => { messageBox.style.display = 'none'; }, type === 'success' ? 8000 : 5000);
@@ -398,27 +379,6 @@ if (is_array($groups)) {
         }
       });
     }
-
-    document.querySelectorAll('.copy-btn').forEach((btn) => {
-      btn.addEventListener('click', async function () {
-        const text = this.getAttribute('data-copy');
-        try {
-          if (window.clarityCopyText) {
-            await window.clarityCopyText(text);
-          } else if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(text);
-          }
-          const icon = this.querySelector('span');
-          if (!icon) return;
-          icon.className = 'icon-[ph--check-bold]';
-          setTimeout(() => {
-            icon.className = 'icon-[ph--copy-bold]';
-          }, 2000);
-        } catch (err) {
-          console.error('复制失败:', err);
-        }
-      });
-    });
 
     document.querySelectorAll('.feed-card-wrapper').forEach((wrapper) => {
       const link = wrapper.getAttribute('data-link') || '';
