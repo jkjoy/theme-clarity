@@ -714,6 +714,24 @@ function themeConfig($form)
     );
     $form->addInput($bangumiCacheMinutes);
 
+    $memberUploadMaxMb = new \Typecho\Widget\Helper\Form\Element\Text(
+        'clarity_member_upload_max_mb',
+        null,
+        '5',
+        _t('会员中心图片上传大小上限（MB）'),
+        _t('前台投稿上传单张图片最大允许体积，范围 1~20 MB，默认 5 MB')
+    );
+    $form->addInput($memberUploadMaxMb);
+
+    $memberUploadHourlyLimit = new \Typecho\Widget\Helper\Form\Element\Text(
+        'clarity_member_upload_hourly_limit',
+        null,
+        '30',
+        _t('会员中心每小时上传上限（张）'),
+        _t('单用户每小时最多在前台上传的图片数量，防刷限制，默认 30 张')
+    );
+    $form->addInput($memberUploadHourlyLimit);
+
     $featuredPosts = new \Typecho\Widget\Helper\Form\Element\Text(
         'clarity_featured_posts',
         null,
@@ -1112,6 +1130,8 @@ function clarity_theme_config_admin_assets(): string
             'clarity_bangumis_title',
             'clarity_bangumis_uid',
             'clarity_bangumi_cache_minutes',
+            'clarity_member_upload_max_mb',
+            'clarity_member_upload_hourly_limit',
             'clarity_owner_birthday',
             'clarity_archives_years',
         ],

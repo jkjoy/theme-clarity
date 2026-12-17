@@ -103,7 +103,12 @@ $userAuth = clarity_bool(clarity_opt('user_auth', '0'));
         ];
         $role = isset($this->user->group) ? (string) $this->user->group : '';
         $roleLabel = $roleMap[$role] ?? '已登录';
-        $entryUrl = clarity_can_edit_content($this->user) ? (string) $this->options->adminUrl : (string) $this->options->profileUrl;
+        $memberCenterUrl = clarity_member_center_url();
+        if ($memberCenterUrl !== '') {
+            $entryUrl = $memberCenterUrl;
+        } else {
+            $entryUrl = clarity_can_edit_content($this->user) ? (string) $this->options->adminUrl : (string) $this->options->profileUrl;
+        }
         ?>
         <a class="user-entry" href="<?php echo htmlspecialchars($entryUrl, ENT_QUOTES, 'UTF-8'); ?>">
           <div class="avatar-wrapper">

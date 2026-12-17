@@ -31,6 +31,7 @@ require_once __DIR__ . '/inc/moments.php';
 require_once __DIR__ . '/inc/bangumi.php';
 require_once __DIR__ . '/inc/updater.php';
 require_once __DIR__ . '/inc/weather.php';
+require_once __DIR__ . '/inc/member.php';
 require_once __DIR__ . '/inc/config.php';
 
 function themeInit($archive)
@@ -39,6 +40,8 @@ function themeInit($archive)
         $action = trim((string) $archive->request->get('clarity_action', ''));
         if ($action === 'weather') {
             clarity_handle_weather_proxy();
+        } elseif ($action === 'member') {
+            clarity_handle_member_action($archive);
         }
     }
 }
