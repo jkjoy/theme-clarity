@@ -3,7 +3,7 @@
  * 基于 halo主题 Clarity 修改的 Typecho 主题
  * @package Clarity
  * @author jkjoy
- * @version 1.3.1
+ * @version 1.3.2
  * @link https://jkjoy.de
  */
 clarity_set('showAside', true);

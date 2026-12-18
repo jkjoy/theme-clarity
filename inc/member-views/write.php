@@ -87,7 +87,7 @@ $csrfToken = clarity_member_csrf_token($user);
             </div>
             <div class="toolbar-right">
               <button type="button" class="tb-mode-btn active" data-editor-view="edit">编辑</button>
-              <button type="button" class="tb-mode-btn" data-editor-view="split">分栏</button>
+              <button type="button" class="tb-mode-btn tb-split-btn" data-editor-view="split">分栏</button>
               <button type="button" class="tb-mode-btn" data-editor-view="preview">预览</button>
             </div>
           </div>
