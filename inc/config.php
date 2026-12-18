@@ -958,7 +958,7 @@ function themeConfig($form)
             $time = (string) ($item['time'] ?? $id);
             $safeId = htmlspecialchars($id, ENT_QUOTES, 'UTF-8');
             $safeTime = htmlspecialchars($time, ENT_QUOTES, 'UTF-8');
-            $backupListHtml .= '<div class="clarity-backup-item" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;border:1px solid #e6e6e6;border-radius:4px;">';
+            $backupListHtml .= '<div class="clarity-backup-item" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid #e6e6e6;border-radius:6px;">';
             $backupListHtml .= '<span>' . $safeTime . '</span>';
             $backupListHtml .= '<div style="display:flex;gap:6px;flex-wrap:wrap;">';
             $backupListHtml .= '<button type="button" class="btn" data-backup-action="restore" data-backup-id="' . $safeId . '">' . _t('恢复') . '</button>';
@@ -1166,17 +1166,35 @@ function clarity_theme_config_admin_assets(): string
 
     $labelsJson = clarity_json_for_script($tabLabels);
     $mapJson = clarity_json_for_script($tabMap);
+    $versionLabel = htmlspecialchars('v' . (defined('CLARITY_VERSION') ? CLARITY_VERSION : ''), ENT_QUOTES, 'UTF-8');
 
     $style = <<<HTML
 <style>
-.clarity-config-tabs{position:sticky;top:0;z-index:20;margin:0 0 14px;background:#f6f8fb;border-bottom:1px solid #d7dee8;padding:10px 0 0;}
-.clarity-config-tabs__bar{display:flex;gap:6px;overflow-x:auto;padding:0 2px;scrollbar-width:none;}
-.clarity-config-tabs__bar::-webkit-scrollbar{display:none;}
-.clarity-config-tabs__tab{appearance:none;border:1px solid #cfd8e3;border-bottom:none;border-radius:8px 8px 0 0;background:#ecf1f7;color:#475569;padding:8px 13px;font-size:13px;line-height:1;white-space:nowrap;cursor:pointer;transition:background .15s ease,color .15s ease,border-color .15s ease,box-shadow .15s ease;}
-.clarity-config-tabs__tab:hover{background:#e6edf6;}
-.clarity-config-tabs__tab.is-active{background:#fff;color:#111827;border-color:#b8c4d3;box-shadow:0 -2px 0 #3b82f6 inset;}
+.clarity-config-tabs,
+.clarity-config-tabs *{box-sizing:border-box;}
+.clarity-config-tabs{position:sticky;top:0;z-index:20;margin:0 0 18px;padding:12px 14px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 2px 10px rgba(15,23,42,.05);}
+.clarity-config-tabs__head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:0 0 8px;border-bottom:1px solid #f1f5f9;}
+.clarity-config-tabs__brand{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#0f172a;}
+.clarity-config-tabs__ver{display:inline-block;padding:2px 7px;border-radius:999px;background:#eff6ff;color:#2563eb;font-size:11px;font-weight:600;line-height:1.3;}
+.clarity-config-tabs__current{font-size:12px;color:#64748b;}
+.clarity-config-tabs__bar{display:flex;flex-wrap:wrap;gap:6px;width:100%;}
+.clarity-config-tabs__tab{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid transparent;border-radius:7px;background:#f1f5f9;color:#475569;padding:7px 13px;font-size:13px;font-weight:500;line-height:1.2;white-space:nowrap;cursor:pointer;transition:background .15s ease,color .15s ease,border-color .15s ease,box-shadow .15s ease;}
+.clarity-config-tabs__tab:hover{background:#e2e8f0;color:#0f172a;}
+.clarity-config-tabs__tab.is-active{background:#3b82f6;color:#fff;border-color:#2563eb;box-shadow:0 2px 6px rgba(59,130,246,.28);}
 .clarity-config-tabs__section.is-hidden{display:none!important;}
 .clarity-config-tabs__section[data-clarity-static="1"]{display:block;}
+.clarity-config-tabs-ready .typecho-option input[type="text"],
+.clarity-config-tabs-ready .typecho-option textarea,
+.clarity-config-tabs-ready .typecho-option select{max-width:100%;box-sizing:border-box;}
+@media (max-width:768px){
+  .clarity-config-tabs{position:static;padding:10px 10px 12px;margin:0 0 14px;border-radius:8px;}
+  .clarity-config-tabs__head{margin-bottom:8px;padding-bottom:7px;}
+  .clarity-config-tabs__bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+  .clarity-config-tabs__tab{width:100%;padding:8px 4px;font-size:12.5px;text-align:center;overflow:hidden;text-overflow:ellipsis;}
+}
+@media (max-width:360px){
+  .clarity-config-tabs__bar{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
 </style>
 HTML;
 
@@ -1187,6 +1205,7 @@ HTML;
   var tabMap = {$mapJson};
   var tabOrder = Object.keys(tabLabels);
   var storageKey = "clarity-theme-settings-tab";
+  var versionLabel = "{$versionLabel}";
 
   function initActions(scope, form) {
     function clearHiddenActions() {
@@ -1336,6 +1355,26 @@ HTML;
     scope.classList.add("clarity-config-tabs-ready");
     var header = document.createElement("div");
     header.className = "clarity-config-tabs";
+
+    var headRow = document.createElement("div");
+    headRow.className = "clarity-config-tabs__head";
+    var brand = document.createElement("div");
+    brand.className = "clarity-config-tabs__brand";
+    var brandText = document.createElement("span");
+    brandText.textContent = "Clarity 主题设置";
+    brand.appendChild(brandText);
+    if (versionLabel && versionLabel !== "v") {
+      var verBadge = document.createElement("span");
+      verBadge.className = "clarity-config-tabs__ver";
+      verBadge.textContent = versionLabel;
+      brand.appendChild(verBadge);
+    }
+    var currentHint = document.createElement("span");
+    currentHint.className = "clarity-config-tabs__current";
+    headRow.appendChild(brand);
+    headRow.appendChild(currentHint);
+    header.appendChild(headRow);
+
     var bar = document.createElement("div");
     bar.className = "clarity-config-tabs__bar";
     bar.setAttribute("role", "tablist");
@@ -1352,6 +1391,7 @@ HTML;
         buttons[key].classList.toggle("is-active", key === tab);
         buttons[key].setAttribute("aria-selected", key === tab ? "true" : "false");
       });
+      currentHint.textContent = "当前：" + (tabLabels[tab] || tab);
       try {
         localStorage.setItem(storageKey, tab);
       } catch (e) {}
