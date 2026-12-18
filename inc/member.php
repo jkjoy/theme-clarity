@@ -3,64 +3,186 @@ if (!defined('__TYPECHO_ROOT_DIR__')) {
     exit;
 }
 
-function clarity_member_center_url(): string
+function clarity_member_internal_templates(): array
 {
-    static $memo = null;
-    if ($memo !== null) {
-        return $memo;
+    return [
+        'page-user.php',
+        'page-user',
+        'user.php',
+        'user',
+        'page-write.php',
+        'page-write',
+        'write.php',
+        'page-moment-post.php',
+        'page-moment-post',
+        'page-profile.php',
+        'page-profile',
+    ];
+}
+
+function clarity_member_find_page_url(array $templates, array $slugs = []): string
+{
+    static $cache = [];
+    $cacheKey = implode(',', $templates) . '|' . implode(',', $slugs);
+    if (array_key_exists($cacheKey, $cache)) {
+        return $cache[$cacheKey];
     }
 
     $options = \Typecho\Widget::widget('Widget_Options');
     $indexBase = (string) ($options->index ?? '');
-    $templates = ['page-user.php', 'page-user', 'user.php', 'user'];
 
     try {
         $db = \Typecho\Db::get();
-        $select = $db->select()
-            ->from('table.contents')
-            ->where('table.contents.type = ?', 'page')
-            ->where('table.contents.status = ?', 'publish');
+        $row = null;
 
-        $conds = [];
-        $params = [];
-        foreach ($templates as $tpl) {
-            $conds[] = 'table.contents.template = ?';
-            $params[] = $tpl;
-        }
-        $select->where('(' . implode(' OR ', $conds) . ')', ...$params);
+        if (!empty($templates)) {
+            $select = $db->select()
+                ->from('table.contents')
+                ->where('table.contents.type = ?', 'page')
+                ->where('(table.contents.status = ? OR table.contents.status = ?)', 'publish', 'hidden');
 
-        $row = $db->fetchRow(
-            $select->order('table.contents.created', \Typecho\Db::SORT_DESC)->limit(1)
-        );
+            $conds = [];
+            $params = [];
+            foreach ($templates as $tpl) {
+                $conds[] = 'table.contents.template = ?';
+                $params[] = $tpl;
+            }
+            $select->where('(' . implode(' OR ', $conds) . ')', ...$params);
 
-        if (!$row) {
-            $row = $db->fetchRow(
-                $db->select()
-                    ->from('table.contents')
-                    ->where('table.contents.type = ?', 'page')
-                    ->where('table.contents.status = ?', 'publish')
-                    ->where('table.contents.slug = ?', 'user')
-                    ->order('table.contents.created', \Typecho\Db::SORT_DESC)
-                    ->limit(1)
+            $rows = $db->fetchAll(
+                $select->order('table.contents.created', \Typecho\Db::SORT_DESC)->limit(10)
             );
+            foreach ($rows as $candidate) {
+                if (($candidate['status'] ?? '') === 'publish') {
+                    $row = $candidate;
+                    break;
+                }
+            }
+            if (!$row && !empty($rows)) {
+                $row = $rows[0];
+            }
+        }
+
+        if (!$row && !empty($slugs)) {
+            $select = $db->select()
+                ->from('table.contents')
+                ->where('table.contents.type = ?', 'page')
+                ->where('(table.contents.status = ? OR table.contents.status = ?)', 'publish', 'hidden');
+
+            $conds = [];
+            $params = [];
+            foreach ($slugs as $slug) {
+                $conds[] = 'table.contents.slug = ?';
+                $params[] = $slug;
+            }
+            $select->where('(' . implode(' OR ', $conds) . ')', ...$params);
+
+            $rows = $db->fetchAll(
+                $select->order('table.contents.created', \Typecho\Db::SORT_DESC)->limit(10)
+            );
+            foreach ($rows as $candidate) {
+                if (($candidate['status'] ?? '') === 'publish') {
+                    $row = $candidate;
+                    break;
+                }
+            }
+            if (!$row && !empty($rows)) {
+                $row = $rows[0];
+            }
         }
 
         if ($row) {
-            $url = \Typecho\Router::url('page', $row, $indexBase);
-            $url = trim((string) $url);
+            $url = trim((string) \Typecho\Router::url('page', $row, $indexBase));
             if ($url !== '') {
                 if (!preg_match('#^https?://#i', $url) && strpos($url, '//') !== 0) {
                     $url = \Typecho\Common::url($url, $options->siteUrl);
                 }
-                $memo = $url;
-                return $memo;
+                $cache[$cacheKey] = $url;
+                return $url;
             }
         }
     } catch (\Throwable $e) {
     }
 
-    $memo = '';
-    return $memo;
+    $cache[$cacheKey] = '';
+    return '';
+}
+
+function clarity_member_append_query(string $baseUrl, array $params): string
+{
+    if ($baseUrl === '' || empty($params)) {
+        return $baseUrl;
+    }
+    $sep = strpos($baseUrl, '?') === false ? '?' : '&';
+    return $baseUrl . $sep . http_build_query($params);
+}
+
+function clarity_member_center_url(): string
+{
+    return clarity_member_find_page_url(
+        ['page-user.php', 'page-user', 'user.php', 'user'],
+        ['user']
+    );
+}
+
+function clarity_member_write_url(int $cid = 0): string
+{
+    $standalone = clarity_member_find_page_url(
+        ['page-write.php', 'page-write', 'write.php'],
+        ['write']
+    );
+    if ($standalone !== '') {
+        return $cid > 0 ? clarity_member_append_query($standalone, ['cid' => $cid]) : $standalone;
+    }
+    $center = clarity_member_center_url();
+    if ($center === '') {
+        return '';
+    }
+    $params = ['view' => 'write'];
+    if ($cid > 0) {
+        $params['cid'] = $cid;
+    }
+    return clarity_member_append_query($center, $params);
+}
+
+function clarity_member_moments_post_url(): string
+{
+    $standalone = clarity_member_find_page_url(
+        ['page-moment-post.php', 'page-moment-post'],
+        ['moment-post', 'publish-moment']
+    );
+    if ($standalone !== '') {
+        return $standalone;
+    }
+    $center = clarity_member_center_url();
+    return $center !== '' ? clarity_member_append_query($center, ['view' => 'moments']) : '';
+}
+
+function clarity_member_profile_url(string $section = 'profile'): string
+{
+    $standalone = clarity_member_find_page_url(
+        ['page-profile.php', 'page-profile'],
+        ['profile', 'account']
+    );
+    if ($standalone !== '') {
+        return $section === 'comments'
+            ? clarity_member_append_query($standalone, ['tab' => 'comments'])
+            : $standalone;
+    }
+    $center = clarity_member_center_url();
+    if ($center === '') {
+        return '';
+    }
+    $view = $section === 'comments' ? 'comments' : 'profile';
+    return clarity_member_append_query($center, ['view' => $view]);
+}
+
+function clarity_member_api_url(): string
+{
+    $options = \Typecho\Widget::widget('Widget_Options');
+    $apiBase = (string) ($options->index ?? $options->siteUrl);
+    $apiSep = strpos($apiBase, '?') === false ? '?' : '&';
+    return $apiBase . $apiSep . 'clarity_action=member';
 }
 
 function clarity_member_can_contribute($user = null): bool

@@ -6,7 +6,7 @@
 
 [![Typecho](https://img.shields.io/badge/Typecho-1.2.1+-blue?style=flat-square)](https://typecho.org/)
 [![License](https://img.shields.io/badge/License-GPL--3.0-green?style=flat-square)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.3.0-orange?style=flat-square)](./readme.md)
+[![Version](https://img.shields.io/badge/Version-1.3.1-orange?style=flat-square)](./readme.md)
 
 [🌐 预览站点](https://www.laosun.de)
 
@@ -24,7 +24,8 @@
   - 图库：`page-photos.php`
   - 瞬间：`page-moments.php`
   - 追番：`page-bangumis.php`
-  - 会员中心：`page-user.php`（启用侧边栏登录入口后自动对接，贡献者及以上可前台投稿与上传图片，管理员可结合 `Enhancement` 插件发布与管理瞬间）
+  - 会员中心：`page-user.php`（支持设为「隐藏」不出现在导航，侧边栏登录入口自动对接；默认展示个人概览与我的文章）
+  - 可选独立子页模板（未创建时自动走 `/user?view=...` 兜底）：前台写作 `page-write.php`、发布瞬间 `page-moment-post.php`（仅管理员 + `Enhancement`）、账号设置 `page-profile.php`
 
 ## ⚙️ 配置说明
 ### 🔗 友链

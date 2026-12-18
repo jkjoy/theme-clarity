@@ -702,8 +702,16 @@ function clarity_menu_items(): array
         'icon' => '',
     ];
 
+    $hiddenTemplates = function_exists('clarity_member_internal_templates')
+        ? clarity_member_internal_templates()
+        : ['page-user.php', 'page-write.php', 'page-moment-post.php', 'page-profile.php'];
+
     $pages = \Typecho\Widget::widget('Widget_Contents_Page_List');
     while ($pages->next()) {
+        $tpl = trim((string) ($pages->template ?? ''));
+        if ($tpl !== '' && in_array($tpl, $hiddenTemplates, true)) {
+            continue;
+        }
         $list[] = [
             'text' => $pages->title,
             'url' => $pages->permalink,

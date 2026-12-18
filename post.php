@@ -276,10 +276,9 @@ try {
 <?php
 $user = \Typecho\Widget::widget('Widget_User');
 if (clarity_bool(clarity_opt('enable_edit', '0')) && clarity_can_edit_content($user, $this)):
-    $memberCenterUrl = clarity_member_center_url();
-    if ($memberCenterUrl !== '' && !clarity_member_can_publish_directly($user)) {
-        $editSep = strpos($memberCenterUrl, '?') === false ? '?' : '&';
-        $editTargetUrl = $memberCenterUrl . $editSep . 'edit=' . (int) $this->cid;
+    $frontendWriteUrl = clarity_member_write_url((int) $this->cid);
+    if ($frontendWriteUrl !== '' && !clarity_member_can_publish_directly($user)) {
+        $editTargetUrl = $frontendWriteUrl;
     } else {
         $editTargetUrl = $this->options->adminUrl . 'write-post.php?cid=' . (int) $this->cid;
     }
