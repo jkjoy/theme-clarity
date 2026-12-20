@@ -566,17 +566,9 @@ function themeConfig($form)
         null,
         '',
         _t('心知天气 API Key'),
-        _t('仅在服务端代理调用，不暴露给前端浏览器')
+        _t('服务器按当前访客的公网 IP 查询天气，密钥不会发送到浏览器。')
     );
     $form->addInput($weatherKey);
-
-    $form->addInput(new \Typecho\Widget\Helper\Form\Element\Text(
-        'clarity_weather_fallback_city',
-        null,
-        '',
-        _t('天气备用城市'),
-        _t('访客 IP 无法定位时显示该城市的天气。可填写城市名或心知天气城市 ID，留空不指定备用城市。')
-    ));
 
     $momentsWidgetTitle = new \Typecho\Widget\Helper\Form\Element\Text(
         'clarity_moments_widget_title',
@@ -1118,7 +1110,6 @@ function clarity_theme_config_admin_assets(): string
             'clarity_aside_custom_title',
             'clarity_aside_custom_html',
             'clarity_weather_key',
-            'clarity_weather_fallback_city',
             'clarity_moments_widget_title',
             'clarity_moments_widget_count',
             'clarity_moments_widget_no_text',

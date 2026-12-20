@@ -26,7 +26,7 @@
     new MutationObserver(updateIcon).observe(root, { attributes: true, attributeFilter: ['class'] });
     weather.querySelector('.temp-value').textContent = data.temperature;
     weather.querySelector('.weather-text').textContent = data.text || '';
-    weather.querySelector('.weather-city span:last-child').textContent = data.city + (data.fallback ? '（备用）' : '');
+    weather.querySelector('.weather-city span:last-child').textContent = data.city;
     const updated = weather.querySelector('.weather-update');
     updated.lastElementChild.textContent = data.updateTime || '';
     if (!data.updateTime) updated.style.display = 'none';
@@ -38,8 +38,7 @@
     retry.disabled = true;
     show(loading);
     const controller = new AbortController();
-    // The proxy can perform two 6-second requests when a fallback city is configured.
-    const timeout = setTimeout(() => controller.abort(), 15000);
+    const timeout = setTimeout(() => controller.abort(), 10000);
     try {
       const response = await fetch(container.dataset.api, {
         mode: 'same-origin',
@@ -47,8 +46,10 @@
         signal: controller.signal
       });
       const data = await response.json();
-      if (!response.ok || !data?.city || data.temperature == null || data.temperature === '') {
-        retry.lastElementChild.textContent = data?.error === 'location unavailable' ? '定位失败，点击重试' : '点击重试';
+      // Discard any 1.4.1 response that substituted a different city.
+      const locationError = data?.error === 'location unavailable' || data?.fallback;
+      if (locationError || !response.ok || !data?.city || data.temperature == null || data.temperature === '') {
+        retry.lastElementChild.textContent = locationError ? '定位失败，点击重试' : '点击重试';
         show(retry);
         return;
       }

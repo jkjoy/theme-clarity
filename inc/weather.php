@@ -8,29 +8,35 @@ function clarity_weather_cache_dir(): string
     return dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'cache';
 }
 
-function clarity_weather_client_ip(): string
+function clarity_weather_client_ip(): ?string
 {
-    $candidates = [];
-    if (!empty($_SERVER['HTTP_CF_CONNECTING_IP'])) {
-        $candidates[] = (string) $_SERVER['HTTP_CF_CONNECTING_IP'];
-    }
-    if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-        $parts = explode(',', (string) $_SERVER['HTTP_X_FORWARDED_FOR']);
-        if (!empty($parts[0])) {
-            $candidates[] = trim($parts[0]);
-        }
-    }
-    if (!empty($_SERVER['REMOTE_ADDR'])) {
-        $candidates[] = (string) $_SERVER['REMOTE_ADDR'];
+    // The edge proxy must overwrite client IP headers. If its selected value
+    // is unusable, do not walk down the chain and locate the proxy instead.
+    if (defined('__TYPECHO_IP_SOURCE__')) {
+        $header = 'HTTP_' . strtoupper(str_replace('-', '_', __TYPECHO_IP_SOURCE__));
+        $address = $_SERVER[$header] ?? '';
+    } else {
+        $address = $_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['HTTP_X_FORWARDED_FOR']
+            ?? $_SERVER['HTTP_X_REAL_IP'] ?? $_SERVER['REMOTE_ADDR'] ?? '';
     }
 
-    foreach ($candidates as $ip) {
-        $ip = trim($ip);
-        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
-            return $ip;
-        }
+    $ip = trim(explode(',', $address, 2)[0]);
+    $packed = inet_pton($ip);
+    if ($packed === false) {
+        return null;
     }
-    return 'ip';
+    // IPv4-mapped IPv6 is common on dual-stack web servers.
+    if (strlen($packed) === 16 && substr($packed, 0, 12) === str_repeat("\0", 10) . "\xff\xff") {
+        $packed = substr($packed, 12);
+    }
+    // Multicast addresses cannot identify an individual visitor.
+    if (strlen($packed) === 4 ? ord($packed[0]) >= 224 : ord($packed[0]) === 255) {
+        return null;
+    }
+    $ip = inet_ntop($packed);
+    $flags = defined('FILTER_FLAG_GLOBAL_RANGE') ? FILTER_FLAG_GLOBAL_RANGE
+        : FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE;
+    return filter_var($ip, FILTER_VALIDATE_IP, $flags) !== false ? $ip : null;
 }
 
 function clarity_weather_valid(array $data): bool
@@ -67,10 +73,9 @@ function clarity_weather_write_cache(string $file, array $data): void
     }
 }
 
-function clarity_weather_lookup(string $key, string $location): array
+function clarity_weather_lookup(string $key, string $visitorIp): array
 {
-    // Keep successful observations separate across keys, locations and site timezones.
-    $id = hash('sha256', $key . "\n" . $location . "\n" . \Typecho\Date::$timezoneOffset);
+    $id = hash('sha256', $key . "\n" . $visitorIp . "\n" . \Typecho\Date::$timezoneOffset);
     $file = clarity_weather_cache_dir() . DIRECTORY_SEPARATOR . 'clarity-weather-' . $id . '.json';
     $cached = clarity_weather_read_cache($file);
     if ($cached !== null) {
@@ -79,14 +84,13 @@ function clarity_weather_lookup(string $key, string $location): array
 
     $query = http_build_query([
         'key' => $key,
-        'location' => $location,
+        'location' => $visitorIp,
         'language' => 'zh-Hans',
         'unit' => 'c',
     ]);
     $url = 'https://api.seniverse.com/v3/weather/now.json?' . $query;
     $resp = clarity_http_get_json($url, ['Accept' => 'application/json'], 6, true);
     // These codes refer to location coverage, unknown city, failed IP lookup or coordinates.
-    // Never try a second city on authentication, rate limit or transport errors.
     if (!empty($resp['status_code'])) {
         $locationError = in_array($resp['status_code'], ['AP010006', 'AP010010', 'AP010011', 'AP010017'], true);
         return ['error' => $locationError ? 'location unavailable' : 'upstream error'];
@@ -125,21 +129,11 @@ function clarity_handle_weather_proxy($response): void
         $response->setStatus(404)->throwJson(['error' => 'weather disabled']);
     }
 
-    $location = clarity_weather_client_ip();
-    $fallback = trim((string) clarity_opt('weather_fallback_city', ''));
-    // Seniverse resolves "ip" to the server's address, not the visitor's.
-    $hasFallback = $fallback !== '' && $fallback !== $location;
-    $useFallback = $location === 'ip' && $hasFallback;
-    $data = clarity_weather_lookup($key, $useFallback ? $fallback : $location);
-    if ($hasFallback && !$useFallback && ($data['error'] ?? '') === 'location unavailable') {
-        $useFallback = true;
-        $data = clarity_weather_lookup($key, $fallback);
-    }
+    // Sending location=ip from PHP would give the server's city.
+    $visitorIp = clarity_weather_client_ip();
+    $data = $visitorIp === null ? ['error' => 'location unavailable'] : clarity_weather_lookup($key, $visitorIp);
     if (isset($data['error'])) {
         $response->setStatus(502)->throwJson($data);
-    }
-    if ($useFallback) {
-        $data['fallback'] = true;
     }
     $response->throwJson($data);
 }
