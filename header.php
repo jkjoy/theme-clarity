@@ -29,6 +29,8 @@ if ($this->is('post') || $this->is('page')) {
     $canonical = $this->getArchiveUrl();
 }
 
+$canonical = clarity_get('momentCanonical', $canonical);
+$metaDescription = clarity_get('momentDescription', $metaDescription);
 $logoFallback = \Typecho\Common::url('assets/images/logo.svg', $this->options->themeUrl);
 $logo = clarity_safe_url(clarity_site_logo($logoFallback), $logoFallback);
 $primaryColor = clarity_sanitize_css_color((string) clarity_opt('primary_color', '#3b82f6'), '#3b82f6');
@@ -51,7 +53,7 @@ $customHeadHtml = trim((string) clarity_opt('headhtml', ''));
     <?php if (!empty($metaDescription)): ?>
       <meta name="description" content="<?php echo htmlspecialchars($metaDescription, ENT_QUOTES, 'UTF-8'); ?>" />
     <?php endif; ?>
-    <?php if (!empty($canonical)): ?>
+    <?php if (!empty($canonical) && (!clarity_get('isMomentsPage') || $this->is('index') || version_compare(\Typecho\Common::VERSION, '1.3.0', '<'))): ?>
       <link rel="canonical" href="<?php echo htmlspecialchars($canonical, ENT_QUOTES, 'UTF-8'); ?>" />
     <?php endif; ?>
     <link rel="icon" href="<?php echo htmlspecialchars($logo, ENT_QUOTES, 'UTF-8'); ?>" />
@@ -96,6 +98,13 @@ $customHeadHtml = trim((string) clarity_opt('headhtml', ''));
     <link rel="stylesheet" href="<?php $this->options->themeUrl('assets/dist/vendor.css'); ?>?v=<?php echo CLARITY_VERSION; ?>" />
     <link rel="stylesheet" href="<?php $this->options->themeUrl('assets/dist/main.css'); ?>?v=<?php echo CLARITY_VERSION; ?>" />
     <link rel="stylesheet" href="<?php $this->options->themeUrl('assets/dist/custom.css'); ?>?v=<?php echo CLARITY_VERSION; ?>" />
+    <?php if (clarity_get('isMomentsPage')): ?>
+      <link rel="stylesheet" href="<?php $this->options->themeUrl('assets/dist/moments.css'); ?>?v=<?php echo CLARITY_VERSION; ?>" />
+      <script defer src="<?php $this->options->themeUrl('assets/dist/moments.js'); ?>?v=<?php echo CLARITY_VERSION; ?>"></script>
+      <?php if (clarity_get('momentFeed')): ?>
+        <link rel="alternate" type="application/rss+xml" href="<?php echo htmlspecialchars(clarity_get('momentFeed'), ENT_QUOTES, 'UTF-8'); ?>" title="瞬间 RSS" />
+      <?php endif; ?>
+    <?php endif; ?>
     <script>
       (function () {
         function legacyCopy(text) {
@@ -190,7 +199,15 @@ $customHeadHtml = trim((string) clarity_opt('headhtml', ''));
     <?php if ($customHeadHtml !== ''): ?>
       <?php echo $customHeadHtml; ?>
     <?php endif; ?>
-    <?php $this->header(); ?>
+    <?php
+    if (clarity_get('isMomentsPage')) {
+        // Typecho 1.3 also emits a canonical tag for independent pages.
+        $this->setArchiveUrl(htmlspecialchars($canonical, ENT_QUOTES, 'UTF-8'));
+        $this->header('social=&description=&rss2=&rss1=&atom=');
+    } else {
+        $this->header();
+    }
+    ?>
   </head>
   <body id="clarity-root">
     <div id="z-sidebar-bgmask" class="hidden" onclick="document.getElementById('z-sidebar').classList.remove('show');this.classList.add('hidden');document.getElementById('toggle-sidebar')?.classList.remove('active');"></div>

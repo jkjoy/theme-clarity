@@ -13,7 +13,7 @@ $enablePageToc = $this->is('page') ? clarity_should_show_toc($this, 'page') : fa
 <?php endif; ?>
 
 <aside id="z-aside">
-  <?php if ($this->is('post') || $this->is('page')): ?>
+  <?php if ($this->is('post') || ($this->is('page') && !clarity_get('isMomentsPage'))): ?>
     <?php if ($enablePostToc || $enablePageToc): ?>
       <section class="widget toc-widget" id="catalog-widget" style="display:none">
         <hgroup class="widget-title">
@@ -248,11 +248,10 @@ $enablePageToc = $this->is('page') ? clarity_should_show_toc($this, 'page') : fa
           $momentsCount = (int) clarity_opt('moments_widget_count', '3');
           $momentsTitle = (string) clarity_opt('moments_widget_title', '微语');
           $momentsNoText = (string) clarity_opt('moments_widget_no_text', '');
-          $moments = $momentsCount > 0 ? clarity_moments_items($momentsCount) : [];
-          $momentsPageUrl = clarity_moments_base_url();
-          $momentsPageSep = strpos($momentsPageUrl, '?') === false ? '?' : '&';
-          $momentsTagLink = function (string $tag) use ($momentsPageUrl, $momentsPageSep): string {
-              return $momentsPageUrl . $momentsPageSep . 'tag=' . urlencode($tag);
+          $momentsPageUrl = clarity_get('isMomentsPage') ? $this->permalink : clarity_moments_base_url();
+          $moments = $momentsCount > 0 ? clarity_moments_items($momentsCount + (clarity_get('momentCanonical') ? 1 : 0), $momentsPageUrl) : [];
+          $momentsTagLink = function (string $tag) use ($momentsPageUrl): string {
+              return clarity_member_append_query($momentsPageUrl, ['tag' => $tag]);
           };
           ?>
           <section class="widget">
@@ -267,22 +266,14 @@ $enablePageToc = $this->is('page') ? clarity_should_show_toc($this, 'page') : fa
               $shown = 0;
               foreach ($moments as $moment):
                   if ($shown >= $momentsCount) break;
-                  if (!is_array($moment)) continue;
-                  $statusRaw = strtolower(trim((string) ($moment['status'] ?? 'public')));
-                  $isPrivateMoment = $statusRaw === 'private';
-                  $rawContent = $isPrivateMoment ? '当前瞬间为私密状态，已隐藏' : (string) ($moment['content'] ?? '');
-                  $hasMedia = $isPrivateMoment ? false : !empty($moment['media']);
-                  $displayText = $isPrivateMoment
-                      ? '当前瞬间为私密状态，已隐藏'
-                      : clarity_moment_plain_summary($rawContent, $hasMedia, $momentsTitle, $momentsNoText);
+                  if ($moment['url'] === clarity_get('momentCanonical')) continue;
+                  $hasMedia = !empty($moment['media']);
+                  $displayText = clarity_moment_plain_summary(clarity_moment_html((string) ($moment['content'] ?? '')), $hasMedia, $momentsTitle, $momentsNoText);
                   if ($displayText === '') {
                       continue;
                   }
                   $time = (string) ($moment['time'] ?? '');
                   $tags = isset($moment['tags']) && is_array($moment['tags']) ? $moment['tags'] : [];
-                  if ($isPrivateMoment) {
-                      $tags = [];
-                  }
                   $url = clarity_safe_url((string) ($moment['url'] ?? '#'), '#');
                   $shown++;
               ?>
@@ -291,7 +282,7 @@ $enablePageToc = $this->is('page') ? clarity_should_show_toc($this, 'page') : fa
                   <div class="moment-meta">
                     <time class="moment-time" datetime="<?php echo htmlspecialchars($time, ENT_QUOTES, 'UTF-8'); ?>">
                       <span class="icon-[ph--clock-bold]"></span>
-                      <span><?php echo htmlspecialchars($time, ENT_QUOTES, 'UTF-8'); ?></span>
+                      <span><?php echo htmlspecialchars(preg_replace('/^\d{4}-/', '', $time), ENT_QUOTES, 'UTF-8'); ?></span>
                     </time>
                     <?php if (!empty($tags)): ?>
                       <div class="moment-tags">

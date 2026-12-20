@@ -276,8 +276,7 @@ function clarity_member_moments_list(int $page = 1, int $pageSize = 10): array
 
         $items = [];
         foreach ($rows as $row) {
-            $normalized = clarity_moments_normalize_db_row($row, $baseUrl, (string) $options->siteUrl, $page);
-            $normalized['mid'] = (int) ($row['mid'] ?? 0);
+            $normalized = clarity_moments_normalize_db_row($row, $baseUrl, (string) $options->siteUrl);
             $normalized['plainText'] = clarity_decode_text((string) ($row['content'] ?? ''));
             $items[] = $normalized;
         }
@@ -1739,7 +1738,18 @@ function clarity_member_action_delete_moment($user, $request): void
 
     try {
         $db = \Typecho\Db::get();
+        if (clarity_moments_interactive()) {
+            Enhancement_MomentsHelper::ensureTable();
+        }
         $db->query($db->delete('table.moments')->where('mid = ?', $mid));
+        if (clarity_moments_interactive()) {
+            try {
+                $db->query($db->delete('table.moments_comments')->where('mid = ?', $mid));
+            } catch (\Throwable $e) {
+                // The moment is already deleted. Orphaned mappings cannot match without its creation time.
+                error_log('Clarity: failed to remove comment mappings for moment ' . $mid);
+            }
+        }
         clarity_member_json_response(['success' => true, 'message' => '瞬间已删除']);
     } catch (\Throwable $e) {
         clarity_member_json_response(['success' => false, 'message' => '删除瞬间失败'], 500);

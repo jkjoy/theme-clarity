@@ -6,7 +6,7 @@
 
 [![Typecho](https://img.shields.io/badge/Typecho-1.2.1+-blue?style=flat-square)](https://typecho.org/)
 [![License](https://img.shields.io/badge/License-GPL--3.0-green?style=flat-square)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.3.3-orange?style=flat-square)](./readme.md)
+[![Version](https://img.shields.io/badge/Version-1.4.0-orange?style=flat-square)](./readme.md)
 
 [🌐 预览站点](https://www.laosun.de)
 
@@ -67,9 +67,12 @@
     ```
 
 ### ⚡ 瞬间
-- `瞬间页面标题`
-- `Enhancement` 插件已启用时，瞬间数据自动读取插件表
-- `微语数据（JSON）`（侧边栏与瞬间页共用,未启用`Enhancement`时使用此配置）
+- 启用 `Enhancement 1.14.0` 或更高版本，在「管理 → 独立页面」新建页面并选择「瞬间」模板。建议缩略名设为 `moments`，已有该模板的页面无需重建。通过「管理 → 瞬间」或前台会员中心发布。
+- 在「设置外观 → 页面」选择卡片（默认）或列表模式，设置页面与详情标题、每页条数、列表横幅和描述。位置和发布来源默认隐藏，可以单独打开。插件未记录作者，前台使用独立页面作者的昵称和头像。
+- 列表、标签计数、详情、微语和瞬间 RSS 仅展示公开数据。点击时间打开详情，复制链接和海报二维码指向同一条瞬间。页面勾选「允许被聚合」后才会显示 RSS 入口。
+- 点赞数存入插件表，浏览器 Cookie 记住最近 100 条点赞。更新插件后首次读取会自动补齐点赞字段和评论关联表，数据库账号需有建表和修改表结构的权限。
+- 独立页面允许评论时，可在列表展开评论或到详情页回复。评论由 Typecho 审核和管理，转为私密或删除瞬间不会删除已公开的原生评论。需要从全站最新评论、评论订阅等位置移除时，请同时在「管理 → 评论」处理。
+- 未启用插件时，侧边栏与瞬间页共用 `微语数据（JSON）` 作为只读备用数据。
 - 支持定位显示，可使用 `location`（推荐）或 `location_address` + `latitude` + `longitude`
   - 示例：
     ```json
@@ -85,9 +88,7 @@
         "location_address": "上海市浦东新区世纪大道",
         "latitude": "31.2397",
         "longitude": "121.4998",
-        "source": "web",
-        "likes": 0,
-        "comments": 0
+        "source": "web"
       }
     ]
     ```

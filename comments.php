@@ -121,8 +121,25 @@ if (!function_exists('threadedComments')) {
 }
 ?>
 
-<?php $this->comments()->to($comments); ?>
 <?php
+$commentMoment = clarity_get('commentMoment');
+if ($commentMoment === null) {
+    $this->comments()->to($comments);
+} elseif ($commentMoment) {
+    require_once __DIR__ . '/inc/moment-comments.php';
+    $comments = ClarityMomentComments::alloc([
+        'parentId' => $this->cid,
+        // Typecho 1.2 passes a row. 1.3 passes the archive widget itself.
+        'parentContent' => version_compare(\Typecho\Common::VERSION, '1.3.0', '<') ? $this->row : $this,
+        'respondId' => $this->respondId,
+        'commentPage' => max(0, (int) $this->request->get('moment_page', 0)),
+        'allowComment' => $this->allow('comment'),
+        'moment' => $commentMoment,
+    ]);
+} else {
+    // One movable native form for the list, including Typecho's anti-spam input.
+    $comments = null;
+}
 $commentFormPosition = (string) clarity_opt('comment_form_position', 'before');
 if ($commentFormPosition !== 'before' && $commentFormPosition !== 'after') {
     $commentFormPosition = 'before';
@@ -144,6 +161,9 @@ ob_start();
       ><?php _e('取消回复'); ?></a>
     </div>
     <form method="post" action="<?php $this->commentUrl(); ?>" class="comment-form">
+      <?php if ($commentMoment !== null): ?>
+        <input type="hidden" name="enhancement_moment" value="<?php echo (int) ($commentMoment['mid'] ?? 0); ?>" />
+      <?php endif; ?>
       <?php if ($this->user->hasLogin()): ?>
         <p class="logged-in">
           <?php _e('登录身份: '); ?><a href="<?php $this->options->profileUrl(); ?>"><?php $this->user->screenName(); ?></a>
@@ -175,10 +195,16 @@ ob_start();
   <?php echo $commentFormHtml; ?>
 <?php endif; ?>
 
-<?php if ($comments->have()): ?>
+<?php if ($commentMoment !== null): ?><div class="moment-thread"><?php endif; ?>
+<?php if ($comments && $comments->have()): ?>
   <?php $comments->listComments(); ?>
-  <?php $comments->pageNav('&laquo;', '&raquo;'); ?>
+  <?php if ($commentMoment): ?>
+    <?php $comments->momentPageNav(); ?>
+  <?php else: ?>
+    <?php $comments->pageNav('&laquo;', '&raquo;'); ?>
+  <?php endif; ?>
 <?php endif; ?>
+<?php if ($commentMoment !== null): ?></div><?php endif; ?>
 
 <?php if ($commentFormPosition === 'after'): ?>
   <?php echo $commentFormHtml; ?>

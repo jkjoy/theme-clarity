@@ -611,6 +611,29 @@ function themeConfig($form)
     );
     $form->addInput($momentsTitle);
 
+    $form->addInput(new \Typecho\Widget\Helper\Form\Element\Select(
+        'clarity_moments_template',
+        ['card' => _t('卡片模式'), 'list' => _t('列表模式')],
+        'card',
+        _t('瞬间模板样式'),
+        _t('新建独立页面并选择「瞬间」模板，启用 Enhancement 后自动展示公开瞬间。')
+    ));
+    $form->addInput(new \Typecho\Widget\Helper\Form\Element\Text(
+        'clarity_moment_title', null, '瞬间详情', _t('瞬间详情标题')
+    ));
+    $form->addInput(new \Typecho\Widget\Helper\Form\Element\Text(
+        'clarity_moments_banner_desc', null, '记录生活中的点滴瞬间。', _t('瞬间横幅描述（列表模式）')
+    ));
+    $form->addInput(new \Typecho\Widget\Helper\Form\Element\Text(
+        'clarity_moments_banner_image', null, '', _t('瞬间横幅背景图 URL（列表模式）')
+    ));
+    $form->addInput(new \Typecho\Widget\Helper\Form\Element\Select(
+        'clarity_moments_meta',
+        ['0' => _t('隐藏'), '1' => _t('显示')],
+        '0',
+        _t('瞬间位置和发布来源')
+    ));
+
     $momentsPageSize = new \Typecho\Widget\Helper\Form\Element\Text(
         'clarity_moments_page_size',
         null,
@@ -1126,6 +1149,11 @@ function clarity_theme_config_admin_assets(): string
             'clarity_photos_data',
             'clarity_moments_data',
             'clarity_moments_title',
+            'clarity_moments_template',
+            'clarity_moment_title',
+            'clarity_moments_banner_desc',
+            'clarity_moments_banner_image',
+            'clarity_moments_meta',
             'clarity_moments_page_size',
             'clarity_bangumis_title',
             'clarity_bangumis_uid',

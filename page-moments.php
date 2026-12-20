@@ -5,270 +5,193 @@
  * @package custom
  */
 if (!defined('__TYPECHO_ROOT_DIR__')) exit;
+if ($this->hidden) {
+    $this->need('page.php');
+    return;
+}
 
-$momentsTitle = trim((string) clarity_opt('moments_title', '瞬间'));
-clarity_set('showAside', true);
-clarity_set('pageTitle', $momentsTitle);
-clarity_set('isLinksPage', false);
-?>
-<?php $this->need('header.php'); ?>
-<?php
+$base = (string) $this->permalink;
+$title = trim((string) clarity_opt('moments_title', '瞬间')) ?: '瞬间';
+$escape = static function ($value) {
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+};
+$link = static function (array $params) use ($base) {
+    return clarity_member_append_query($base, $params);
+};
+$feedUrl = $this->allow('feed') ? $link(['moment_feed' => 'rss']) : '';
+if ($feedUrl && $this->request->get('moment_feed') === 'rss') {
+    clarity_moments_feed($this, $title, $feedUrl);
+}
+$likeToken = $this->security->getToken('moment-like-' . $this->cid);
+if ($this->request->get('moment_like') !== null) {
+    clarity_moment_like($this, $likeToken);
+}
+
 $tagParam = trim((string) $this->request->get('tag', ''));
-$pageParam = (int) $this->request->get('page', 1);
-$currentPage = $pageParam > 0 ? $pageParam : 1;
+$detail = (string) $this->request->get('moment', '');
+$isDetail = $detail !== '';
+$list = clarity_opt('moments_template', 'card') === 'list';
+$listItem = $list && !$isDetail;
+$showMeta = clarity_bool(clarity_opt('moments_meta', '0'));
 $pageSize = (int) clarity_opt('moments_page_size', '20');
-if ($pageSize <= 0) {
-    $pageSize = 20;
-}
-if ($pageSize > 100) {
-    $pageSize = 100;
-}
+$interactive = clarity_moments_interactive();
+$allowComments = $interactive && $this->allow('comment');
+$liked = $interactive ? Enhancement_MomentsHelper::likedPublicIds() : [];
+$readError = false;
 
-$momentsBase = $this->permalink;
-$momentsSep = strpos($momentsBase, '?') === false ? '?' : '&';
-$buildLink = function (array $params) use ($momentsBase, $momentsSep): string {
-    if (empty($params)) {
-        return $momentsBase;
+try {
+    $result = clarity_moments_query((int) $this->request->get('page', 1), $pageSize > 0 ? $pageSize : 20, $tagParam, $detail, $base);
+} catch (\Throwable $e) {
+    $this->response->setStatus(503);
+    $readError = true;
+    $result = ['items' => [], 'totalPages' => 1, 'total' => 0];
+}
+$items = $result['items'];
+if ($isDetail && !$items && !$readError) {
+    $this->response->setStatus(404);
+    $this->need('404.php');
+    return;
+}
+$counts = [];
+if ($allowComments && $items) {
+    try {
+        $counts = Enhancement_MomentCommentHelper::counts((int) $this->cid, array_column($items, 'mid'));
+    } catch (\Throwable $e) {
+        $allowComments = false;
     }
-    $query = http_build_query($params);
-    if ($query === '') {
-        return $momentsBase;
-    }
-    return $momentsBase . $momentsSep . $query;
+}
+$authorName = (string) ($this->author->screenName ?: $this->options->title);
+$authorAvatar = $this->author->mail
+    ? \Typecho\Common::gravatarUrl($this->author->mail, 96, 'X', 'mp', clarity_is_https()) : '';
+$tagLink = static function (string $tag) use ($link) {
+    return $link(['tag' => $tag]);
 };
-$tagLink = function (string $tag) use ($buildLink): string {
-    return $buildLink(['tag' => $tag]);
-};
-$pageLink = function (int $page) use ($buildLink, $tagParam): string {
-    $params = [];
-    if ($tagParam !== '') {
-        $params['tag'] = $tagParam;
-    }
-    if ($page > 1) {
-        $params['page'] = $page;
-    }
-    return $buildLink($params);
+$pageLink = static function (int $page) use ($link, $tagParam) {
+    $params = $tagParam !== '' ? ['tag' => $tagParam] : [];
+    if ($page > 1) $params['page'] = $page;
+    return $link($params);
 };
 
-$queryResult = clarity_moments_query($currentPage, $pageSize, $tagParam);
-$tagList = $queryResult['tags'];
-$total = $queryResult['total'];
-$totalPages = $queryResult['totalPages'];
-$currentPage = $queryResult['currentPage'];
-$paged = $queryResult['items'];
+clarity_set('showAside', true);
+clarity_set('isMomentsPage', true);
+clarity_set('pageTitle', $isDetail ? clarity_opt('moment_title', '瞬间详情') : $title);
+clarity_set('momentFeed', $feedUrl);
+if ($isDetail && $items) {
+    $item = $items[0];
+    $summary = clarity_moment_plain_summary(clarity_moment_html((string) ($item['content'] ?? '')), !empty($item['media']), $title);
+    clarity_set('momentDescription', \Typecho\Common::subStr($summary, 0, 120, '…'));
+    clarity_set('momentCanonical', $item['url']);
+}
+$this->need('header.php');
 ?>
 
-<div class="moments-header">
-  <div class="moments-title">
-    <span class="icon-[ph--shooting-star-bold]"></span>
-    <h1 class="text-creative"><?php echo htmlspecialchars($momentsTitle, ENT_QUOTES, 'UTF-8'); ?></h1>
+<?php if ($isDetail): ?>
+  <div class="moment-back<?php if ($list) echo ' moment-back-simple'; ?>">
+    <a class="back-link" href="<?php echo $escape($base); ?>"><span class="icon-[ph--arrow-left-bold]"></span>返回瞬间</a>
   </div>
-  <a href="<?php $this->options->feedUrl(); ?>" class="rss-link" title="RSS 订阅" target="_blank" rel="noopener noreferrer">
-    <span class="icon-[ph--rss-simple-bold]"></span>
-    RSS 订阅
-  </a>
-</div>
-
-<?php if (!empty($tagList)): ?>
-  <div class="moments-tags-wrapper">
-    <nav class="moments-tags scrollcheck-x">
-      <a href="<?php echo htmlspecialchars($momentsBase, ENT_QUOTES, 'UTF-8'); ?>" class="tag-item<?php echo $tagParam === '' ? ' active' : ''; ?>">全部</a>
-      <?php foreach ($tagList as $tag): ?>
-        <?php
-        $tagName = $tag['name'];
-        $active = ($tagParam !== '' && $tagParam === $tagName) ? ' active' : '';
-        ?>
-        <a href="<?php echo htmlspecialchars($tagLink((string) $tagName), ENT_QUOTES, 'UTF-8'); ?>" class="tag-item<?php echo $active; ?>">
-          <span><?php echo htmlspecialchars((string) $tagName, ENT_QUOTES, 'UTF-8'); ?></span>
-          <span class="tag-count"><?php echo (int) $tag['count']; ?></span>
-        </a>
-      <?php endforeach; ?>
-    </nav>
-    <div class="at-slide-hover">
-      <span class="icon-[ph--mouse-simple-bold]"></span>
-      <span>滚动查看更多</span>
+<?php else: ?>
+  <?php if ($list): ?>
+    <?php $banner = clarity_moment_media_url((string) clarity_opt('moments_banner_image', ''), $this->options->siteUrl); ?>
+    <div class="moments-banner"<?php if ($banner) echo ' style="background-image:url(' . $escape(clarity_json_for_script($banner)) . ')"'; ?>>
+      <div class="moments-banner-content">
+        <h1 class="moments-banner-title"><?php echo $escape($title); ?></h1>
+        <div class="moments-banner-bottom">
+          <p class="moments-banner-desc"><?php echo $escape(clarity_opt('moments_banner_desc', '记录生活中的点滴瞬间。')); ?></p>
+          <div class="moments-banner-meta">
+            <?php if ($result['total']): ?><span class="moments-banner-count"><strong><?php echo $result['total']; ?></strong> 条瞬间</span><?php endif; ?>
+            <?php if ($feedUrl): ?>
+              <a class="moments-banner-rss" href="<?php echo $escape($feedUrl); ?>" title="RSS 订阅" aria-label="RSS 订阅" target="_blank" rel="noopener"><span class="icon-[ph--rss-simple-bold]"></span></a>
+            <?php endif; ?>
+          </div>
+        </div>
+      </div>
     </div>
+  <?php else: ?>
+    <div class="moments-header">
+      <div class="moments-title">
+        <span class="icon-[ph--shooting-star-bold]"></span>
+        <h1 class="text-creative"><?php echo $escape($title); ?></h1>
+      </div>
+      <?php if ($feedUrl): ?>
+        <a class="rss-link" href="<?php echo $escape($feedUrl); ?>" title="RSS 订阅" target="_blank" rel="noopener">
+          <span class="icon-[ph--rss-simple-bold]"></span>RSS 订阅
+        </a>
+      <?php endif; ?>
+    </div>
+  <?php endif; ?>
+
+  <?php if (!empty($result['tags'])): ?>
+    <?php if ($list): ?><div class="moments-list-tags"><?php endif; ?>
+    <div class="moments-tags-wrapper">
+      <nav class="moments-tags scrollcheck-x" aria-label="瞬间标签">
+        <a href="<?php echo $escape($base); ?>" class="tag-item<?php if ($tagParam === '') echo ' active'; ?>">全部<span class="tag-count"><?php echo $result['all']; ?></span></a>
+        <?php foreach ($result['tags'] as $name => $count): ?>
+          <a href="<?php echo $escape($tagLink($name)); ?>" class="tag-item<?php if ($tagParam === (string) $name) echo ' active'; ?>">
+            <span><?php echo $escape($name); ?></span><span class="tag-count"><?php echo $count; ?></span>
+          </a>
+        <?php endforeach; ?>
+      </nav>
+      <div class="at-slide-hover"><span class="icon-[ph--mouse-simple-bold]"></span><span>滚动查看更多</span></div>
+    </div>
+    <?php if ($list): ?></div><?php endif; ?>
+  <?php endif; ?>
+
+  <div class="<?php echo $list ? 'page-moments-list' : 'moments-list'; ?> proper-height">
+    <?php if ($list): ?><div class="moment-list-items"><?php endif; ?>
+<?php endif; ?>
+
+<?php foreach ($items as $index => $moment): ?>
+  <?php include __DIR__ . '/inc/moment-card.php'; ?>
+<?php endforeach; ?>
+<?php if (!$items): ?>
+  <div class="moments-empty"><span class="icon-[ph--shooting-star-bold]"></span><p><?php echo $readError ? '瞬间暂时无法读取' : '暂无瞬间'; ?></p></div>
+<?php endif; ?>
+
+<?php if (!$isDetail): ?>
+    <?php if ($list): ?></div><?php endif; ?>
+    <?php if ($result['totalPages'] > 1): ?>
+      <?php $current = $result['currentPage']; $last = $result['totalPages']; ?>
+      <nav class="pagination-wrapper" aria-label="瞬间分页">
+        <div class="pagination">
+          <?php if ($current > 1): ?>
+            <a class="page-btn page-prev" aria-label="上一页" href="<?php echo $escape($pageLink($current - 1)); ?>"><span class="icon-[ph--caret-left-bold]"></span></a>
+          <?php else: ?>
+            <span class="page-btn page-prev disabled"><span class="icon-[ph--caret-left-bold]"></span></span>
+          <?php endif; ?>
+          <div class="page-numbers">
+            <?php
+            $numbers = array_unique(array_merge([1], range(max(1, $current - 5), min($last, $current + 5)), [$last]));
+            $previous = 0;
+            foreach ($numbers as $number):
+                if ($number > $previous + 1) echo '<span class="page-ellipsis">…</span>';
+                $previous = $number;
+                ?>
+              <?php if ($number === $current): ?>
+                <span class="page-num active" aria-current="page"><?php echo $number; ?></span>
+              <?php else: ?>
+                <a class="page-num" href="<?php echo $escape($pageLink($number)); ?>"><?php echo $number; ?></a>
+              <?php endif; ?>
+            <?php endforeach; ?>
+          </div>
+          <?php if ($current < $last): ?>
+            <a class="page-btn page-next" aria-label="下一页" href="<?php echo $escape($pageLink($current + 1)); ?>"><span class="icon-[ph--caret-right-bold]"></span></a>
+          <?php else: ?>
+            <span class="page-btn page-next disabled"><span class="icon-[ph--caret-right-bold]"></span></span>
+          <?php endif; ?>
+        </div>
+      </nav>
+      <div class="pagination-anchor" aria-hidden="true"></div>
+    <?php endif; ?>
   </div>
 <?php endif; ?>
 
-<div class="moments-list proper-height">
-  <?php if (!empty($paged)): ?>
-    <?php foreach ($paged as $idx => $moment): ?>
-      <?php
-      $momentId = $moment['id'] ?? $moment['name'] ?? $moment['slug'] ?? ('moment-' . $idx);
-      $contentHtml = $moment['content'] ?? '';
-      $timeRaw = $moment['time'] ?? '';
-      $timestamp = $timeRaw ? strtotime($timeRaw) : false;
-      $timeDisplay = $timestamp ? date('Y-m-d', $timestamp) : (string) $timeRaw;
-      $timeTitle = $timestamp ? date('Y-m-d H:i', $timestamp) : (string) $timeRaw;
-      $timeDatetime = $timestamp ? date('c', $timestamp) : (string) $timeRaw;
-      $author = $moment['author'] ?? [];
-      $authorName = is_array($author) ? (string) ($author['name'] ?? '') : '';
-      $authorAvatar = is_array($author) ? clarity_safe_url((string) ($author['avatar'] ?? ''), '') : '';
-      $tags = $moment['tags'] ?? [];
-      if (!is_array($tags)) $tags = [];
-      $media = $moment['media'] ?? [];
-      if (!is_array($media)) $media = [];
-      $mediaCount = count($media);
-      $mediaClass = $mediaCount === 1 ? 'single' : ($mediaCount === 2 ? 'double' : 'grid');
-      $likes = (int) ($moment['likes'] ?? 0);
-      $comments = (int) ($moment['comments'] ?? 0);
-      $statusRaw = strtolower(trim((string) ($moment['status'] ?? 'public')));
-      $isPrivate = $statusRaw === 'private';
-      $sourceText = strtolower(trim((string) ($moment['source'] ?? 'web')));
-      if (!in_array($sourceText, ['web', 'mobile', 'api'], true)) {
-          $sourceText = 'web';
-      }
-      $sourceIconName = 'desktop';
-      if ($sourceText === 'mobile') {
-          $sourceIconName = 'device-mobile';
-      } elseif ($sourceText === 'api') {
-          $sourceIconName = 'webhooks-logo';
-      } elseif ($sourceText !== 'web') {
-          $sourceIconName = 'desktop';
-      }
-      $sourceIconUrl = 'https://api.iconify.design/ph/' . rawurlencode($sourceIconName) . '.svg';
-      $locationText = trim((string) ($moment['location_address'] ?? ''));
-      if ($isPrivate) {
-          $locationText = '';
-      }
-      ?>
-      <article class="moment-card" id="<?php echo htmlspecialchars((string) $momentId, ENT_QUOTES, 'UTF-8'); ?>" style="--delay: <?php echo ($idx * 0.05); ?>s">
-        <header class="moment-header">
-          <?php if ($authorName !== '' || $authorAvatar !== ''): ?>
-            <div class="author-info">
-              <?php if ($authorAvatar !== ''): ?>
-                <img src="<?php echo htmlspecialchars((string) $authorAvatar, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars((string) $authorName, ENT_QUOTES, 'UTF-8'); ?>" class="author-avatar" loading="lazy" />
-              <?php endif; ?>
-              <?php if ($authorName !== ''): ?>
-                <span class="author-name"><?php echo htmlspecialchars((string) $authorName, ENT_QUOTES, 'UTF-8'); ?></span>
-              <?php endif; ?>
-            </div>
-          <?php endif; ?>
-          <time class="moment-time" datetime="<?php echo htmlspecialchars((string) $timeDatetime, ENT_QUOTES, 'UTF-8'); ?>" title="<?php echo htmlspecialchars((string) $timeTitle, ENT_QUOTES, 'UTF-8'); ?>">
-            <span class="icon-[ph--calendar-dots-bold]"></span>
-            <span><?php echo htmlspecialchars((string) $timeDisplay, ENT_QUOTES, 'UTF-8'); ?></span>
-          </time>
-        </header>
-
-        <div class="moment-body">
-          <?php if ($isPrivate): ?>
-            <div class="moment-text">
-              <p>当前瞬间为私密状态，已隐藏</p>
-            </div>
-          <?php else: ?>
-            <?php if ($contentHtml !== ''): ?>
-              <div class="moment-text"><?php echo clarity_sanitize_rich_html((string) $contentHtml); ?></div>
-            <?php endif; ?>
-
-            <?php if ($mediaCount > 0): ?>
-              <div class="moment-media <?php echo $mediaClass; ?>">
-                <?php foreach ($media as $item): ?>
-                  <?php
-                  if (!is_array($item)) continue;
-                  $type = strtoupper((string) ($item['type'] ?? 'PHOTO'));
-                  $url = clarity_safe_url((string) ($item['url'] ?? ''), '');
-                  if ($url === '') continue;
-                  ?>
-                  <?php if ($type === 'VIDEO'): ?>
-                    <figure class="media-item video">
-                      <video src="<?php echo htmlspecialchars((string) $url, ENT_QUOTES, 'UTF-8'); ?>" controls preload="metadata"></video>
-                    </figure>
-                  <?php elseif ($type === 'AUDIO'): ?>
-                    <figure class="media-item audio">
-                      <audio src="<?php echo htmlspecialchars((string) $url, ENT_QUOTES, 'UTF-8'); ?>" controls></audio>
-                    </figure>
-                  <?php else: ?>
-                    <figure class="media-item photo">
-                      <img src="<?php echo htmlspecialchars((string) $url, ENT_QUOTES, 'UTF-8'); ?>" alt="瞬间图片" loading="lazy" />
-                    </figure>
-                  <?php endif; ?>
-                <?php endforeach; ?>
-              </div>
-            <?php endif; ?>
-          <?php endif; ?>
-        </div>
-
-        <footer class="moment-footer">
-          <?php if (!$isPrivate && !empty($tags)): ?>
-            <div class="moment-tags">
-              <?php foreach ($tags as $tag): ?>
-                <a href="<?php echo htmlspecialchars($tagLink((string) $tag), ENT_QUOTES, 'UTF-8'); ?>" class="moment-tag">
-                  <span class="tag-hash">#</span>
-                  <span><?php echo htmlspecialchars((string) $tag, ENT_QUOTES, 'UTF-8'); ?></span>
-                </a>
-              <?php endforeach; ?>
-            </div>
-          <?php endif; ?>
-
-          <div class="moment-actions">
-            <?php if ($locationText !== ''): ?>
-              <span class="action-btn location" title="位置信息" style="max-width:16rem;">
-                <span class="icon-[ph--map-pin-bold]"></span>
-                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><?php echo htmlspecialchars((string) $locationText, ENT_QUOTES, 'UTF-8'); ?></span>
-              </span>
-            <?php endif; ?>
-            <span class="action-btn source" title="<?php echo htmlspecialchars('使用' . (string) $sourceText . '发布', ENT_QUOTES, 'UTF-8'); ?>" style="max-width:10rem;">
-              <span class="iconify-mask" aria-hidden="true" style="--icon-url:url('<?php echo htmlspecialchars($sourceIconUrl, ENT_QUOTES, 'UTF-8'); ?>')"></span>
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><?php echo htmlspecialchars((string) $sourceText, ENT_QUOTES, 'UTF-8'); ?></span>
-            </span>
-            <button class="action-btn share" title="复制链接" data-url="<?php echo htmlspecialchars('#' . $momentId, ENT_QUOTES, 'UTF-8'); ?>" onclick="(function(btn){ var text = location.origin + location.pathname + location.search + btn.dataset.url; if (window.clarityCopyText) { window.clarityCopyText(text); } else if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text); } btn.classList.add('copied'); setTimeout(function(){ btn.classList.remove('copied'); }, 2000); })(this);">
-              <span class="icon-[ph--link-bold]"></span>
-            </button>
-          </div>
-        </footer>
-      </article>
-    <?php endforeach; ?>
-  <?php else: ?>
-    <div class="moments-empty">
-      <span class="icon-[ph--shooting-star-bold]"></span>
-      <p>暂无瞬间</p>
-    </div>
-  <?php endif; ?>
-</div>
-
-<?php if ($totalPages > 1): ?>
-  <nav class="pagination-wrapper">
-    <div class="pagination">
-      <?php if ($currentPage > 1): ?>
-        <a class="page-btn page-prev" href="<?php echo htmlspecialchars($pageLink($currentPage - 1), ENT_QUOTES, 'UTF-8'); ?>">
-          <span class="icon-[ph--caret-left-bold]"></span>
-        </a>
-      <?php else: ?>
-        <span class="page-btn page-prev disabled"><span class="icon-[ph--caret-left-bold]"></span></span>
-      <?php endif; ?>
-
-      <div class="page-numbers">
-        <?php if ($currentPage > 2): ?>
-          <a class="page-num" href="<?php echo htmlspecialchars($pageLink(1), ENT_QUOTES, 'UTF-8'); ?>">1</a>
-        <?php endif; ?>
-        <?php if ($currentPage > 3): ?>
-          <span class="page-ellipsis">...</span>
-        <?php endif; ?>
-        <?php if ($currentPage > 1): ?>
-          <a class="page-num" href="<?php echo htmlspecialchars($pageLink($currentPage - 1), ENT_QUOTES, 'UTF-8'); ?>"><?php echo $currentPage - 1; ?></a>
-        <?php endif; ?>
-        <span class="page-num active"><?php echo $currentPage; ?></span>
-        <?php if ($currentPage < $totalPages): ?>
-          <a class="page-num" href="<?php echo htmlspecialchars($pageLink($currentPage + 1), ENT_QUOTES, 'UTF-8'); ?>"><?php echo $currentPage + 1; ?></a>
-        <?php endif; ?>
-        <?php if ($currentPage < $totalPages - 2): ?>
-          <span class="page-ellipsis">...</span>
-        <?php endif; ?>
-        <?php if ($currentPage < $totalPages - 1): ?>
-          <a class="page-num" href="<?php echo htmlspecialchars($pageLink($totalPages), ENT_QUOTES, 'UTF-8'); ?>"><?php echo $totalPages; ?></a>
-        <?php endif; ?>
-      </div>
-
-      <?php if ($currentPage < $totalPages): ?>
-        <a class="page-btn page-next" href="<?php echo htmlspecialchars($pageLink($currentPage + 1), ENT_QUOTES, 'UTF-8'); ?>">
-          <span class="icon-[ph--caret-right-bold]"></span>
-        </a>
-      <?php else: ?>
-        <span class="page-btn page-next disabled"><span class="icon-[ph--caret-right-bold]"></span></span>
-      <?php endif; ?>
-    </div>
-  </nav>
+<?php if ($allowComments && $items): ?>
+  <?php clarity_set('commentMoment', $isDetail ? $items[0] : []); ?>
+  <section class="z-comment" id="comment"<?php if (!$isDetail) echo ' hidden'; ?>>
+    <h3 class="comment-title"><span class="icon-[ph--chat-circle-text-bold]"></span><?php echo $isDetail ? '评论区' : '评论'; ?></h3>
+    <?php if ($isDetail && $this->request->get('pending') === '1'): ?><p role="status">您的评论正在等待审核。</p><?php endif; ?>
+    <?php $this->need('comments.php'); ?>
+  </section>
 <?php endif; ?>
 
 <?php $this->need('footer.php'); ?>
