@@ -211,35 +211,38 @@ $enablePageToc = $this->is('page') ? clarity_should_show_toc($this, 'page') : fa
         <?php case 'weather': ?>
           <?php if ($weatherKey !== ''): ?>
             <?php
-            $weatherProxyBase = (string) ($this->options->index ?? $this->options->siteUrl);
-            $weatherProxySep = strpos($weatherProxyBase, '?') === false ? '?' : '&';
-            $weatherProxyUrl = $weatherProxyBase . $weatherProxySep . 'clarity_action=weather';
+            // Keep the request on the page origin, including on aliases and subdirectory installs.
+            $weatherPath = '/' . ltrim((string) parse_url($this->options->index, PHP_URL_PATH), '/');
+            $weatherProxyUrl = $weatherPath . '?clarity_action=weather';
             ?>
             <section class="widget">
-              <hgroup class="widget-title text-creative">天气预报</hgroup>
+              <hgroup class="widget-title text-creative">
+                天气预报
+                <a href="https://www.seniverse.com/" target="_blank" rel="noopener noreferrer" style="font:normal .75rem sans-serif;color:var(--c-text-3)">心知天气</a>
+              </hgroup>
               <div class="widget-body widget-card" id="weather-container" data-api="<?php echo htmlspecialchars($weatherProxyUrl, ENT_QUOTES, 'UTF-8'); ?>" data-icon-base="<?php $this->options->themeUrl('assets/images'); ?>">
-                <div class="weather-init" style="display:flex;align-items:center;justify-content:center;gap:.5em;padding:.75rem 1rem;font-size:.9em;color:var(--c-text-3);">
-                  <span class="icon-[ph--spinner] animate-spin"></span>
-                  <span>加载中...</span>
+                <div class="weather-card" aria-live="polite">
+                  <div class="weather-loading">
+                    <span class="icon-[ph--spinner] animate-spin"></span>获取天气中...
+                  </div>
+                  <button type="button" class="weather-error" style="display:none;width:100%">
+                    <span class="icon-[ph--arrow-clockwise-bold]"></span><span>点击重试</span>
+                  </button>
+                  <div class="weather-content" style="display:none">
+                    <div class="weather-left"><img class="weather-icon" alt="" width="48" height="48" /></div>
+                    <div class="weather-right">
+                      <div class="weather-main">
+                        <span class="temp-value"></span><span class="temp-unit">°C</span><span class="weather-text"></span>
+                      </div>
+                      <div class="weather-meta">
+                        <span class="weather-city"><span class="icon-[ph--map-pin-bold]"></span><span></span></span>
+                        <span class="weather-update"><span class="icon-[ph--clock-bold]"></span><span></span></span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
-              <script>
-                (function initWeather() {
-                  const container = document.getElementById('weather-container');
-                  if (!container) return;
-                  const mount = () => {
-                    if (window.mountWeather) {
-                      container.innerHTML = '';
-                      window.mountWeather(container, container.dataset.api, container.dataset.iconBase);
-                    }
-                  };
-                  if (window.mountWeather) {
-                    mount();
-                  } else {
-                    window.addEventListener('load', mount);
-                  }
-                })();
-              </script>
+              <script async src="<?php $this->options->themeUrl('assets/dist/weather.js'); ?>?v=<?php echo CLARITY_VERSION; ?>"></script>
             </section>
           <?php endif; ?>
           <?php break; ?>

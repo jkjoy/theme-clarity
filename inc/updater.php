@@ -81,7 +81,7 @@ function clarity_is_allowed_github_url(string $url): bool
     return in_array($host, $allowedHosts, true);
 }
 
-function clarity_http_get_json(string $url, array $headers = [], int $timeout = 8): ?array
+function clarity_http_get_json(string $url, array $headers = [], int $timeout = 8, bool $includeErrorBody = false): ?array
 {
     if (!preg_match('#^https://#i', trim($url))) {
         return null;
@@ -93,7 +93,8 @@ function clarity_http_get_json(string $url, array $headers = [], int $timeout = 
         $headerLines[] = $name . ': ' . $value;
     }
 
-    if (function_exists('curl_init')) {
+    $hasCurl = function_exists('curl_init');
+    if ($hasCurl) {
         $ch = curl_init($url);
         $userAgent = isset($headers['User-Agent']) ? (string) $headers['User-Agent'] : 'Typecho-Clarity';
         $opts = [
@@ -114,18 +115,23 @@ function clarity_http_get_json(string $url, array $headers = [], int $timeout = 
         curl_setopt_array($ch, $opts);
         $response = curl_exec($ch);
         $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
-        if (!is_string($response) || $httpCode < 200 || $httpCode >= 300) {
+        if (PHP_VERSION_ID < 80000) {
+            curl_close($ch);
+        }
+        if (!$includeErrorBody && ($httpCode < 200 || $httpCode >= 300)) {
             $response = '';
         }
     }
 
-    if (!is_string($response) || $response === '') {
+    // A weather request may return a location error as JSON with HTTP 4xx.
+    // Do not repeat that request (or a timeout) through a second transport.
+    if (!$hasCurl || (!$includeErrorBody && (!is_string($response) || $response === ''))) {
         $context = stream_context_create([
             'http' => [
                 'method' => 'GET',
                 'header' => implode("\r\n", $headerLines),
                 'timeout' => $timeout,
+                'ignore_errors' => $includeErrorBody,
                 'max_redirects' => 5,
             ],
             'ssl' => [

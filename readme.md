@@ -6,7 +6,7 @@
 
 [![Typecho](https://img.shields.io/badge/Typecho-1.2.1+-blue?style=flat-square)](https://typecho.org/)
 [![License](https://img.shields.io/badge/License-GPL--3.0-green?style=flat-square)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.4.0-orange?style=flat-square)](./readme.md)
+[![Version](https://img.shields.io/badge/Version-1.4.1-orange?style=flat-square)](./readme.md)
 
 [🌐 预览站点](https://www.laosun.de)
 
@@ -101,9 +101,12 @@
 - `cover`：文章/页面封面图
 - `toc`：文章/页面目录开关
 
-## 📌 说明
+## 天气预报
 
-- 天气组件需填写心知天气 API Key。
+- 在「设置外观 → 侧栏」的「右侧边栏组件顺序」中单独添加一行 `weather`，并填写心知天气 API Key。主题在服务器端向心知天气查询访客公网 IP 所在城市的天气。
+- 「天气备用城市」可填写城市名或心知天气城市 ID。没有访客公网 IP、定位失败或城市超出覆盖范围时，组件会显示该城市并标注「备用」。建议选择当前套餐支持的城市。
+- 留空时不指定备用城市。没有访客公网 IP 时沿用心知天气的服务器出口 IP 定位，城市可能与访客所在地不同。密钥无效、请求限流或网络错误时不会改查其他城市。
+- 更新时间使用 Typecho 站点时区。服务器只缓存有效天气数据，缓存时长为 30 分钟。点击重试会重新请求站点天气接口。
 
 ## 🧪 数据库兼容回归清单
 

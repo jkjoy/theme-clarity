@@ -36,12 +36,11 @@ require_once __DIR__ . '/inc/config.php';
 
 function themeInit($archive)
 {
-    if (is_object($archive) && isset($archive->request) && method_exists($archive->request, 'get')) {
-        $action = trim((string) $archive->request->get('clarity_action', ''));
-        if ($action === 'weather') {
-            clarity_handle_weather_proxy();
-        } elseif ($action === 'member') {
-            clarity_handle_member_action($archive);
-        }
+    // In Typecho 1.2, request is a virtual property and isset() returns false.
+    $action = $archive->request->get('clarity_action', '');
+    if ($action === 'weather') {
+        clarity_handle_weather_proxy($archive->response);
+    } elseif ($action === 'member') {
+        clarity_handle_member_action($archive);
     }
 }
