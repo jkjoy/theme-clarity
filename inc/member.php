@@ -675,6 +675,46 @@ function clarity_member_user_comments(int $uid, int $limit = 30): array
     return $items;
 }
 
+function clarity_member_attachment_url(array $meta, string $uploadBaseUrl): string
+{
+    $path = trim((string) ($meta['path'] ?? ''));
+    if (preg_match('~^(?:https?:)?//~i', $path)) {
+        return clarity_safe_url($path);
+    }
+
+    // Keep both old and new local paths valid after a custom upload directory is set.
+    $uploadDir = defined('__TYPECHO_UPLOAD_DIR__') ? trim(__TYPECHO_UPLOAD_DIR__, '/') : '';
+    if ($uploadDir !== '' && $uploadDir !== 'usr/uploads') {
+        $relative = ltrim($path, '/');
+        if (strpos($relative, $uploadDir . '/') === 0 || strpos($relative, 'usr/uploads/') === 0) {
+            return clarity_safe_url(\Typecho\Common::url($path, $uploadBaseUrl));
+        }
+    }
+
+    // Enhancement stores an object key. Resolve it with the current S3 domain and prefix.
+    if (
+        $path !== ''
+        && clarity_member_enhancement_enabled()
+        && is_callable(['Enhancement_Plugin', 'resolveAttachmentUrl'])
+    ) {
+        try {
+            // Legacy serialized metadata may contain an incomplete nested attachment object.
+            $url = clarity_safe_url((string) Enhancement_Plugin::resolveAttachmentUrl(['path' => $path]));
+            if ($url !== '') {
+                return $url;
+            }
+        } catch (\Throwable $e) {
+            // A failed lookup should not prevent the rest of the library from loading.
+        }
+    }
+
+    $storedUrl = clarity_safe_url((string) ($meta['url'] ?? ''));
+    if (preg_match('~^(?:https?://|/)~i', $storedUrl)) {
+        return $storedUrl;
+    }
+    return $path !== '' ? clarity_safe_url(\Typecho\Common::url($path, $uploadBaseUrl)) : '';
+}
+
 function clarity_member_user_uploads(int $uid, int $limit = 24): array
 {
     if ($uid <= 0) {
@@ -700,14 +740,18 @@ function clarity_member_user_uploads(int $uid, int $limit = 24): array
             if (!is_array($meta)) {
                 $meta = @unserialize($raw, ['allowed_classes' => false]);
             }
-            if (!is_array($meta) || empty($meta['path'])) {
+            if (!is_array($meta)) {
                 continue;
             }
-            $ext = strtolower((string) ($meta['type'] ?? pathinfo((string) $meta['path'], PATHINFO_EXTENSION)));
+            $ext = strtolower((string) ($meta['type'] ?? ''));
+            if ($ext === '') {
+                $path = (string) ($meta['path'] ?? $meta['url'] ?? '');
+                $ext = strtolower(pathinfo((string) parse_url($path, PHP_URL_PATH), PATHINFO_EXTENSION));
+            }
             if (!in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
                 continue;
             }
-            $url = clarity_safe_url(\Typecho\Common::url((string) $meta['path'], $uploadBaseUrl), '');
+            $url = clarity_member_attachment_url($meta, $uploadBaseUrl);
             if ($url === '') {
                 continue;
             }

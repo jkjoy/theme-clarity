@@ -6,7 +6,7 @@
 
 [![Typecho](https://img.shields.io/badge/Typecho-1.2.1+-blue?style=flat-square)](https://typecho.org/)
 [![License](https://img.shields.io/badge/License-GPL--3.0-green?style=flat-square)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.4.2-orange?style=flat-square)](./readme.md)
+[![Version](https://img.shields.io/badge/Version-1.4.3-orange?style=flat-square)](./readme.md)
 
 [🌐 预览站点](https://www.laosun.de)
 
@@ -28,6 +28,9 @@
   - 可选独立子页模板（未创建时自动走 `/user?view=...` 兜底）：前台写作 `page-write.php`、发布瞬间 `page-moment-post.php`（仅管理员 + `Enhancement`）、账号设置 `page-profile.php`
 
 ## ⚙️ 配置说明
+### 前台写作
+使用 Enhancement 的 S3 存储时，写作页「我的图片库」会按插件当前配置生成图片地址。已有图片无需重新上传，升级后刷新写作页即可。已插入文章的旧链接不会自动改写。
+
 ### 🔗 友链
 - `友链页面标题`：显示在友链页与移动端标题
 - `我的博客信息（JSON）`

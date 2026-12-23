@@ -240,10 +240,9 @@ $csrfToken = clarity_member_csrf_token($user);
             .replace(/'/g, '&#39;');
         }
 
-        function safePreviewUrl(url) {
-          const u = String(url || '').trim();
-          if (/^(https?:\/\/|\/)/i.test(u)) return escapeHtml(u);
-          return '#';
+        function safePreviewUrl(escapedUrl) {
+          // inlineMd already escaped the full line, including URL query separators.
+          return /^(https?:\/\/|\/)/i.test(escapedUrl) && !/[<>"]/.test(escapedUrl) ? escapedUrl : '#';
         }
 
         function inlineMd(text) {
