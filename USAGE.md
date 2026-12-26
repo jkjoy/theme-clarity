@@ -1,6 +1,6 @@
 # Clarity（Typecho）详细使用教程与后台设置完全指南
 
-> 适用主题版本：**Clarity v1.5.0**  
+> 适用主题版本：**Clarity v1.5.1**  
 > 适用程序：**Typecho 1.2.1+**（兼容 Typecho 1.3）  
 > 后台入口：`Typecho 后台 → 外观 → 设置外观`
 
