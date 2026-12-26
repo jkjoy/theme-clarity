@@ -1784,14 +1784,42 @@ function clarity_get_post_count(): int
 
 function clarity_should_show_toc($widget, string $type): bool
 {
-    $enabled = $type === 'post'
+    $globalEnabled = $type === 'post'
         ? clarity_bool(clarity_opt('enable_post_toc', '1'))
         : clarity_bool(clarity_opt('enable_page_toc', '0'));
-    if (!$enabled) {
+
+    $hasField = false;
+    $fieldValue = null;
+    try {
+        $fields = is_object($widget) ? $widget->fields : null;
+        if ($fields instanceof \Typecho\Config) {
+            $data = $fields->toArray();
+            if (array_key_exists('toc', $data)) {
+                $hasField = true;
+                $fieldValue = $data['toc'];
+            }
+        } elseif (is_array($fields) && array_key_exists('toc', $fields)) {
+            $hasField = true;
+            $fieldValue = $fields['toc'];
+        } elseif (is_object($fields) && isset($fields->toc)) {
+            $hasField = true;
+            $fieldValue = $fields->toc;
+        }
+    } catch (\Throwable $e) {
+    }
+
+    if ($type === 'page') {
+        if ($hasField) {
+            return clarity_bool($fieldValue, $globalEnabled);
+        }
+        return $globalEnabled;
+    }
+
+    if (!$globalEnabled) {
         return false;
     }
-    if (isset($widget->fields->toc)) {
-        return clarity_bool($widget->fields->toc, $enabled);
+    if ($hasField) {
+        return clarity_bool($fieldValue, $globalEnabled);
     }
-    return $enabled;
+    return $globalEnabled;
 }

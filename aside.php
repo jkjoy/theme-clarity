@@ -220,12 +220,11 @@ $isTocPage = (bool) clarity_get('isTocPage', false);
             }
           }
 
+          generateCatalog();
           if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', () => {
               setTimeout(generateCatalog, 0);
             }, { once: true });
-          } else {
-            setTimeout(generateCatalog, 0);
           }
         })();
       </script>
