@@ -686,6 +686,62 @@ function themeConfig($form)
     );
     $form->addInput($linksData);
 
+    $friendsTitle = new \Typecho\Widget\Helper\Form\Element\Text(
+        'clarity_friends_title',
+        null,
+        '朋友文章',
+        _t('朋友文章页面标题')
+    );
+    $form->addInput($friendsTitle);
+
+    $form->addInput(new \Typecho\Widget\Helper\Form\Element\Select(
+        'clarity_friends_template',
+        ['card' => _t('卡片模式（默认）'), 'list' => _t('列表模式')],
+        'card',
+        _t('朋友文章模板样式'),
+        _t('新建独立页面并选择「朋友文章」模板，启用 Enhancement 插件的「朋友文章」功能后自动展示友链订阅文章。')
+    ));
+
+    $friendsPageSize = new \Typecho\Widget\Helper\Form\Element\Text(
+        'clarity_friends_page_size',
+        null,
+        '30',
+        _t('朋友文章每次加载条数'),
+        _t('卡片 / 列表模式均生效；首屏及每次「加载更多」获取的文章条数（1-100）')
+    );
+    $friendsPageSize->input->setAttribute('class', 'w-10');
+    $form->addInput($friendsPageSize->addRule('isInteger', _t('请填写整数数字')));
+
+    $form->addInput(new \Typecho\Widget\Helper\Form\Element\Text(
+        'clarity_friends_banner_desc',
+        null,
+        '发现更多有趣的博主。',
+        _t('朋友文章横幅描述（列表模式）')
+    ));
+
+    $form->addInput(new \Typecho\Widget\Helper\Form\Element\Text(
+        'clarity_friends_banner_image',
+        null,
+        '',
+        _t('朋友文章横幅背景图 URL（列表模式）')
+    ));
+
+    $form->addInput(new \Typecho\Widget\Helper\Form\Element\Select(
+        'clarity_friends_enable_random',
+        ['1' => _t('显示'), '0' => _t('隐藏')],
+        '1',
+        _t('朋友文章随机阅读（列表模式）'),
+        _t('仅列表模式生效；开启后在页面顶部显示「随机阅读」入口')
+    ));
+
+    $form->addInput(new \Typecho\Widget\Helper\Form\Element\Select(
+        'clarity_friends_enable_stats',
+        ['0' => _t('隐藏'), '1' => _t('显示')],
+        '0',
+        _t('朋友文章概览统计框'),
+        _t('在页面顶部显示友链数量、收录文章数和上次抓取时间（卡片/列表模式均生效）')
+    ));
+
     $photosTitle = new \Typecho\Widget\Helper\Form\Element\Text(
         'clarity_photos_title',
         null,
@@ -1144,6 +1200,13 @@ function clarity_theme_config_admin_assets(): string
             'clarity_links_my_info',
             'clarity_links_apply',
             'clarity_links_data',
+            'clarity_friends_title',
+            'clarity_friends_template',
+            'clarity_friends_page_size',
+            'clarity_friends_banner_desc',
+            'clarity_friends_banner_image',
+            'clarity_friends_enable_random',
+            'clarity_friends_enable_stats',
             'clarity_photos_title',
             'clarity_photos_desc',
             'clarity_photos_data',

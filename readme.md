@@ -6,7 +6,7 @@
 
 [![Typecho](https://img.shields.io/badge/Typecho-1.2.1+-blue?style=flat-square)](https://typecho.org/)
 [![License](https://img.shields.io/badge/License-GPL--3.0-green?style=flat-square)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.4.3-orange?style=flat-square)](./readme.md)
+[![Version](https://img.shields.io/badge/Version-1.5.0-orange?style=flat-square)](./readme.md)
 
 [🌐 预览站点](https://www.laosun.de)
 
@@ -18,6 +18,7 @@
 - 外观 → 设置外观 → `clarity` 配置
 - 建议创建以下独立页面并选择对应模板：
   - 友链：`page-links.php`
+  - 朋友文章：`page-friends.php`
   - 归档：`page-archives.php`
   - 分类：`page-categories.php`
   - 标签云：`page-tags.php`
@@ -50,6 +51,14 @@
       }
     ]
     ```
+
+### 📰 朋友文章
+- 启用 `Enhancement 1.6.0` 或更高版本，在插件设置中开启「朋友文章」，并在「管理 → 朋友文章」刷新订阅缓存。
+- 在「管理 → 独立页面」新建页面并选择「朋友文章」模板（建议缩略名 `friends`），自动调用插件的朋友文章接口（`Enhancement_Plugin::friendPosts`）。
+- 在「设置外观 → 页面」可配置：
+  - `朋友文章页面标题`、`朋友文章模板样式`（卡片模式 / 列表模式）、`朋友文章每次加载条数`（1–100，支持「加载更多」增量拉取）
+  - 列表模式支持横幅描述、横幅背景图与顶部「随机阅读」入口
+  - `朋友文章概览统计框`：可选在顶部展示友链数、收录文章数与上次抓取时间
 
 ### 🖼️ 图库
 - `图库页面标题` / `图库页面描述`

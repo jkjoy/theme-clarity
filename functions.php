@@ -28,6 +28,7 @@ if (!defined('CLARITY_GITHUB_REPO')) {
 require_once __DIR__ . '/inc/helpers.php';
 require_once __DIR__ . '/inc/views.php';
 require_once __DIR__ . '/inc/moments.php';
+require_once __DIR__ . '/inc/friends.php';
 require_once __DIR__ . '/inc/bangumi.php';
 require_once __DIR__ . '/inc/updater.php';
 require_once __DIR__ . '/inc/weather.php';

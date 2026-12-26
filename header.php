@@ -105,6 +105,10 @@ $customHeadHtml = trim((string) clarity_opt('headhtml', ''));
         <link rel="alternate" type="application/rss+xml" href="<?php echo htmlspecialchars(clarity_get('momentFeed'), ENT_QUOTES, 'UTF-8'); ?>" title="瞬间 RSS" />
       <?php endif; ?>
     <?php endif; ?>
+    <?php if (clarity_get('isFriendsPage')): ?>
+      <link rel="stylesheet" href="<?php $this->options->themeUrl('assets/dist/friends.css'); ?>?v=<?php echo CLARITY_VERSION; ?>" />
+      <script defer src="<?php $this->options->themeUrl('assets/dist/friends.js'); ?>?v=<?php echo CLARITY_VERSION; ?>"></script>
+    <?php endif; ?>
     <script>
       (function () {
         function legacyCopy(text) {
