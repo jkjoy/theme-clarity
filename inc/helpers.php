@@ -687,11 +687,54 @@ function clarity_site_logo(string $fallback = ''): string
     return $fallback;
 }
 
+function clarity_all_pages(): array
+{
+    static $cached = null;
+    if ($cached !== null) {
+        return $cached;
+    }
+
+    $cached = [];
+    $options = \Typecho\Widget::widget('Widget_Options');
+    $indexBase = (string) ($options->index ?? '');
+    $siteUrl = (string) ($options->siteUrl ?? '');
+
+    try {
+        $db = \Typecho\Db::get();
+        $rows = $db->fetchAll(
+            $db->select('cid', 'title', 'slug', 'created', 'status', 'template', 'table.contents.order')
+                ->from('table.contents')
+                ->where('table.contents.type = ?', 'page')
+                ->where('(table.contents.status = ? OR table.contents.status = ?)', 'publish', 'hidden')
+                ->order('table.contents.order', \Typecho\Db::SORT_ASC)
+                ->order('table.contents.created', \Typecho\Db::SORT_DESC)
+        );
+        foreach ($rows as $row) {
+            $url = trim((string) \Typecho\Router::url('page', $row, $indexBase));
+            if ($url !== '' && !preg_match('#^https?://#i', $url) && strpos($url, '//') !== 0) {
+                $url = \Typecho\Common::url($url, $siteUrl);
+            }
+            $row['permalink'] = $url;
+            $cached[] = $row;
+        }
+    } catch (\Throwable $e) {
+        $cached = [];
+    }
+
+    return $cached;
+}
+
 function clarity_menu_items(): array
 {
+    static $cached = null;
+    if ($cached !== null) {
+        return $cached;
+    }
+
     $items = clarity_json_option('menu_json', []);
     if (!empty($items)) {
-        return $items;
+        $cached = $items;
+        return $cached;
     }
 
     $list = [];
@@ -706,20 +749,37 @@ function clarity_menu_items(): array
         ? clarity_member_internal_templates()
         : ['page-user.php', 'page-write.php', 'page-moment-post.php', 'page-profile.php'];
 
-    $pages = \Typecho\Widget::widget('Widget_Contents_Page_List');
-    while ($pages->next()) {
-        $tpl = trim((string) ($pages->template ?? ''));
+    foreach (clarity_all_pages() as $page) {
+        if (($page['status'] ?? '') !== 'publish') {
+            continue;
+        }
+        $tpl = trim((string) ($page['template'] ?? ''));
         if ($tpl !== '' && in_array($tpl, $hiddenTemplates, true)) {
             continue;
         }
         $list[] = [
-            'text' => $pages->title,
-            'url' => $pages->permalink,
+            'text' => (string) ($page['title'] ?? ''),
+            'url' => (string) ($page['permalink'] ?? ''),
             'icon' => '',
         ];
     }
 
-    return $list;
+    $cached = $list;
+    return $cached;
+}
+
+function clarity_posts_cache_store(?array $map = null): array
+{
+    static $cache = [];
+    if (is_array($map)) {
+        foreach ($map as $cid => $postObj) {
+            $cidInt = (int) $cid;
+            if ($cidInt > 0 && is_object($postObj)) {
+                $cache[$cidInt] = $postObj;
+            }
+        }
+    }
+    return $cache;
 }
 
 function clarity_posts_by_cids(array $cids, string $aliasPrefix): array
@@ -731,54 +791,55 @@ function clarity_posts_by_cids(array $cids, string $aliasPrefix): array
         return [];
     }
 
-    $db = clarity_db();
-    if (!$db) {
-        return [];
-    }
+    $cachedMap = clarity_posts_cache_store();
+    $missing = array_values(array_diff($cids, array_keys($cachedMap)));
 
-    try {
-        $query = $db->select()
-            ->from('table.contents')
-            ->where('table.contents.cid IN ?', $cids)
-            ->where('table.contents.type = ?', 'post')
-            ->where('table.contents.status = ?', 'publish')
-            ->where("table.contents.password IS NULL OR table.contents.password = ''");
-        $widget = clarity_contents_from($aliasPrefix . '_' . md5(implode(',', $cids)), $query);
-        if (!$widget || !$widget->have()) {
-            return [];
-        }
-
-        $byCid = [];
-        while ($widget->next()) {
-            $cid = (int) ($widget->cid ?? 0);
-            if ($cid > 0) {
-                $byCid[$cid] = clone $widget;
-            }
-        }
-
-        $ordered = [];
-        foreach ($cids as $cid) {
-            if (isset($byCid[$cid])) {
-                $ordered[] = $byCid[$cid];
-            }
-        }
-        return $ordered;
-    } catch (\Throwable $e) {
-        // Fallback to single fetch if Widget\Contents\From or clone is unavailable
-        $posts = [];
-        foreach ($cids as $cid) {
+    if (!empty($missing)) {
+        $db = clarity_db();
+        if ($db) {
             try {
-                $w = \Typecho\Widget::widget('Widget_Archive@' . $aliasPrefix . '_' . $cid, 'type=post', 'cid=' . $cid);
-                if ($w->have()) {
-                    $w->next();
-                    $posts[] = $w;
+                $query = $db->select()
+                    ->from('table.contents')
+                    ->where('table.contents.cid IN ?', $missing)
+                    ->where('table.contents.type = ?', 'post')
+                    ->where('table.contents.status = ?', 'publish')
+                    ->where("table.contents.password IS NULL OR table.contents.password = ''");
+                $widget = clarity_contents_from($aliasPrefix . '_' . md5(implode(',', $missing)), $query);
+                if ($widget && $widget->have()) {
+                    $fetched = [];
+                    while ($widget->next()) {
+                        $cid = (int) ($widget->cid ?? 0);
+                        if ($cid > 0) {
+                            $fetched[$cid] = clone $widget;
+                        }
+                    }
+                    $cachedMap = clarity_posts_cache_store($fetched);
                 }
-            } catch (\Throwable $inner) {
-                continue;
+            } catch (\Throwable $e) {
+                $fetched = [];
+                foreach ($missing as $cid) {
+                    try {
+                        $w = \Typecho\Widget::widget('Widget_Archive@' . $aliasPrefix . '_' . $cid, 'type=post', 'cid=' . $cid);
+                        if ($w->have()) {
+                            $w->next();
+                            $fetched[$cid] = clone $w;
+                        }
+                    } catch (\Throwable $inner) {
+                        continue;
+                    }
+                }
+                $cachedMap = clarity_posts_cache_store($fetched);
             }
         }
-        return $posts;
     }
+
+    $ordered = [];
+    foreach ($cids as $cid) {
+        if (isset($cachedMap[$cid])) {
+            $ordered[] = $cachedMap[$cid];
+        }
+    }
+    return $ordered;
 }
 
 function clarity_featured_posts(): array
@@ -810,6 +871,13 @@ function clarity_render_featured_posts(array $featuredPosts): void
     if (empty($featuredPosts)) {
         return;
     }
+
+    clarity_posts_preload($featuredPosts, [
+        'fields' => true,
+        'views' => false,
+        'authors' => false,
+        'categories' => false,
+    ]);
 
     static $instance = 0;
     $instance++;
@@ -876,10 +944,334 @@ function clarity_render_featured_posts(array $featuredPosts): void
 <?php
 }
 
+function clarity_fields_cache_store(?array $map = null): array
+{
+    static $cache = [];
+    if (is_array($map)) {
+        foreach ($map as $cid => $fields) {
+            $cidInt = (int) $cid;
+            if ($cidInt > 0 && is_array($fields)) {
+                $cache[$cidInt] = $fields;
+            }
+        }
+    }
+    return $cache;
+}
+
+function clarity_fields_preload(array $cids): array
+{
+    $cids = array_values(array_unique(array_filter(array_map('intval', $cids), function ($cid) {
+        return $cid > 0;
+    })));
+    $current = clarity_fields_cache_store();
+    if (empty($cids)) {
+        return $current;
+    }
+
+    $missing = array_values(array_diff($cids, array_keys($current)));
+    if (empty($missing)) {
+        return $current;
+    }
+
+    $fetched = [];
+    foreach ($missing as $cid) {
+        $fetched[$cid] = [];
+    }
+
+    try {
+        $db = \Typecho\Db::get();
+        $rows = $db->fetchAll(
+            $db->select('cid', 'name', 'type', 'str_value', 'int_value', 'float_value')
+                ->from('table.fields')
+                ->where('cid IN ?', $missing)
+        );
+        foreach ($rows as $row) {
+            $cid = (int) ($row['cid'] ?? 0);
+            $name = (string) ($row['name'] ?? '');
+            if ($cid <= 0 || $name === '') {
+                continue;
+            }
+            $type = (string) ($row['type'] ?? 'str');
+            if ($type === 'int') {
+                $val = (string) ($row['int_value'] ?? '');
+            } elseif ($type === 'float') {
+                $val = (string) ($row['float_value'] ?? '');
+            } else {
+                $val = (string) ($row['str_value'] ?? '');
+            }
+            $fetched[$cid][$name] = $val;
+        }
+    } catch (\Throwable $e) {
+        return $current;
+    }
+
+    return clarity_fields_cache_store($fetched);
+}
+
+function clarity_authors_cache_store(?array $map = null): array
+{
+    static $cache = [];
+    if (is_array($map)) {
+        foreach ($map as $uid => $author) {
+            $uidInt = (int) $uid;
+            if ($uidInt > 0 && is_array($author)) {
+                $cache[$uidInt] = $author;
+            }
+        }
+    }
+    return $cache;
+}
+
+function clarity_authors_preload(array $posts): array
+{
+    $uids = [];
+    foreach ($posts as $post) {
+        if (is_object($post) && isset($post->authorId)) {
+            $uid = (int) $post->authorId;
+            if ($uid > 0) {
+                $uids[] = $uid;
+            }
+        }
+    }
+    $uids = array_values(array_unique($uids));
+    $current = clarity_authors_cache_store();
+    if (empty($uids)) {
+        return $current;
+    }
+
+    $missing = array_values(array_diff($uids, array_keys($current)));
+    if (empty($missing)) {
+        return $current;
+    }
+
+    $fetched = [];
+    foreach ($missing as $uid) {
+        $fetched[$uid] = [];
+    }
+
+    try {
+        $db = \Typecho\Db::get();
+        $options = \Typecho\Widget::widget('Widget_Options');
+        $indexBase = (string) ($options->index ?? '');
+        $rows = $db->fetchAll(
+            $db->select('uid', 'name', 'screenName', 'mail', 'url')
+                ->from('table.users')
+                ->where('uid IN ?', $missing)
+        );
+        foreach ($rows as $row) {
+            $uid = (int) ($row['uid'] ?? 0);
+            if ($uid <= 0) {
+                continue;
+            }
+            $permalink = \Typecho\Router::url('author', $row, $indexBase);
+            $fetched[$uid] = [
+                'uid' => $uid,
+                'name' => (string) ($row['name'] ?? ''),
+                'screenName' => (string) (($row['screenName'] ?? '') !== '' ? $row['screenName'] : ($row['name'] ?? '')),
+                'mail' => (string) ($row['mail'] ?? ''),
+                'permalink' => (string) $permalink,
+            ];
+        }
+    } catch (\Throwable $e) {
+        return $current;
+    }
+
+    return clarity_authors_cache_store($fetched);
+}
+
+function clarity_category_catalog(): array
+{
+    static $catalog = null;
+    if ($catalog !== null) {
+        return $catalog;
+    }
+
+    $catalog = [];
+    try {
+        $widget = \Typecho\Widget::widget('Widget_Metas_Category_List');
+        if ($widget && method_exists($widget, 'toArray')) {
+            $rows = $widget->toArray(['mid', 'name', 'slug', 'parent', 'order', 'permalink']);
+            foreach ($rows as $row) {
+                $mid = (int) ($row['mid'] ?? 0);
+                if ($mid <= 0) {
+                    continue;
+                }
+                $catalog[$mid] = [
+                    'mid' => $mid,
+                    'name' => (string) ($row['name'] ?? ''),
+                    'slug' => (string) ($row['slug'] ?? ''),
+                    'parent' => (int) ($row['parent'] ?? 0),
+                    'order' => (int) ($row['order'] ?? 0),
+                    'permalink' => (string) ($row['permalink'] ?? ''),
+                ];
+            }
+        }
+    } catch (\Throwable $e) {
+        $catalog = [];
+    }
+
+    return $catalog;
+}
+
+function clarity_categories_cache_store(?array $map = null): array
+{
+    static $cache = [];
+    if (is_array($map)) {
+        foreach ($map as $cid => $cats) {
+            $cidInt = (int) $cid;
+            if ($cidInt > 0 && is_array($cats)) {
+                $cache[$cidInt] = $cats;
+            }
+        }
+    }
+    return $cache;
+}
+
+function clarity_categories_preload(array $cids): array
+{
+    $cids = array_values(array_unique(array_filter(array_map('intval', $cids), function ($cid) {
+        return $cid > 0;
+    })));
+    $current = clarity_categories_cache_store();
+    if (empty($cids)) {
+        return $current;
+    }
+
+    $missing = array_values(array_diff($cids, array_keys($current)));
+    if (empty($missing)) {
+        return $current;
+    }
+
+    $catalog = clarity_category_catalog();
+    $fetched = [];
+    foreach ($missing as $cid) {
+        $fetched[$cid] = [];
+    }
+
+    if (empty($catalog)) {
+        return clarity_categories_cache_store($fetched);
+    }
+
+    try {
+        $db = \Typecho\Db::get();
+        $rows = $db->fetchAll(
+            $db->select('cid', 'mid')
+                ->from('table.relationships')
+                ->where('cid IN ?', $missing)
+        );
+        foreach ($rows as $row) {
+            $cid = (int) ($row['cid'] ?? 0);
+            $mid = (int) ($row['mid'] ?? 0);
+            if ($cid > 0 && isset($catalog[$mid])) {
+                $fetched[$cid][] = $catalog[$mid];
+            }
+        }
+        foreach ($fetched as $cid => &$cats) {
+            if (count($cats) > 1) {
+                usort($cats, static function ($a, $b) {
+                    $order = ($a['order'] ?? 0) <=> ($b['order'] ?? 0);
+                    return $order !== 0 ? $order : (($a['mid'] ?? 0) <=> ($b['mid'] ?? 0));
+                });
+            }
+        }
+        unset($cats);
+    } catch (\Throwable $e) {
+        return $current;
+    }
+
+    return clarity_categories_cache_store($fetched);
+}
+
+function clarity_posts_preload(array $posts, array $options = []): void
+{
+    if (empty($posts)) {
+        return;
+    }
+
+    $cids = [];
+    foreach ($posts as $post) {
+        if (is_object($post) && isset($post->cid)) {
+            $cid = (int) $post->cid;
+            if ($cid > 0) {
+                $cids[] = $cid;
+            }
+        }
+    }
+    $cids = array_values(array_unique($cids));
+    if (empty($cids)) {
+        return;
+    }
+
+    if (!array_key_exists('fields', $options) || !empty($options['fields'])) {
+        clarity_fields_preload($cids);
+    }
+    if (!array_key_exists('views', $options) || !empty($options['views'])) {
+        if (function_exists('clarity_views_preload')) {
+            clarity_views_preload($cids, $posts);
+        }
+    }
+    if (!empty($options['authors'])) {
+        clarity_authors_preload($posts);
+    }
+    if (!empty($options['categories'])) {
+        clarity_categories_preload($cids);
+    }
+}
+
+function clarity_post_route_needs_category(): bool
+{
+    static $needed = null;
+    if ($needed !== null) {
+        return $needed;
+    }
+
+    $needed = true;
+    try {
+        if (class_exists('\\Typecho\\Router') && method_exists('\\Typecho\\Router', 'get')) {
+            $route = \Typecho\Router::get('post');
+            if (is_array($route) && isset($route['params']) && is_array($route['params'])) {
+                $needed = in_array('category', $route['params'], true)
+                    || in_array('directory', $route['params'], true);
+            }
+        }
+    } catch (\Throwable $e) {
+        $needed = true;
+    }
+
+    return $needed;
+}
+
+function clarity_build_post_permalink(array $row, array $categoryMap = []): string
+{
+    $options = \Typecho\Widget::widget('Widget_Options');
+    $indexBase = (string) ($options->index ?? '');
+    $cid = (int) ($row['cid'] ?? 0);
+    $created = (int) ($row['created'] ?? 0);
+    $routeRow = $row;
+    $catSlug = (string) ($categoryMap[$cid] ?? '');
+    $routeRow['category'] = $catSlug;
+    $routeRow['directory'] = $catSlug;
+    if ($created > 0) {
+        $dateObj = new \Typecho\Date($created);
+        $routeRow['year'] = $dateObj->format('Y');
+        $routeRow['month'] = $dateObj->format('m');
+        $routeRow['day'] = $dateObj->format('d');
+    }
+    $type = (string) ($row['type'] ?? 'post');
+    return (string) \Typecho\Router::url($type, $routeRow, $indexBase);
+}
+
 function clarity_get_custom_field_value($post, string $key): string
 {
     if (!is_object($post)) {
         return '';
+    }
+    $cid = isset($post->cid) ? (int) $post->cid : 0;
+    if ($cid > 0) {
+        $preloaded = clarity_fields_cache_store();
+        if (array_key_exists($cid, $preloaded)) {
+            return trim((string) ($preloaded[$cid][$key] ?? ''));
+        }
     }
     try {
         $fields = $post->fields;
@@ -1069,20 +1461,38 @@ function clarity_get_excerpt($post, int $length = 120): string
 
 function clarity_render_author_capsule($post): void
 {
-    if (!isset($post->author)) {
-        return;
+    $name = '';
+    $email = '';
+    $permalinkRaw = '';
+
+    $uid = (is_object($post) && isset($post->authorId)) ? (int) $post->authorId : 0;
+    $preloaded = $uid > 0 ? clarity_authors_cache_store() : [];
+    if ($uid > 0 && array_key_exists($uid, $preloaded)) {
+        $authorRow = $preloaded[$uid];
+        if (empty($authorRow)) {
+            return;
+        }
+        $name = (string) ($authorRow['screenName'] ?? '');
+        $email = (string) ($authorRow['mail'] ?? '');
+        $permalinkRaw = (string) ($authorRow['permalink'] ?? '');
+    } else {
+        if (!isset($post->author)) {
+            return;
+        }
+        $author = $post->author;
+        $name = (string) ($author->screenName ?? '');
+        $email = (string) ($author->mail ?? '');
+        $permalinkRaw = (string) ($author->permalink ?? '');
     }
-    $author = $post->author;
-    $name = (string) ($author->screenName ?? '');
+
     if ($name === '') {
         return;
     }
-    $email = (string) ($author->mail ?? '');
     $avatar = '';
     if ($email !== '') {
         $avatar = \Typecho\Common::gravatarUrl($email, 64, 'X', 'mp', clarity_is_https());
     }
-    $permalink = htmlspecialchars(clarity_safe_url((string) ($author->permalink ?? ''), '#'), ENT_QUOTES, 'UTF-8');
+    $permalink = htmlspecialchars(clarity_safe_url($permalinkRaw, '#'), ENT_QUOTES, 'UTF-8');
     $safeName = htmlspecialchars($name, ENT_QUOTES, 'UTF-8');
     echo '<a class="author-capsule" href="' . $permalink . '">';
     if ($avatar !== '') {
@@ -1140,11 +1550,35 @@ function clarity_render_post_card($post, array $options = []): string
               <time><?php $post->date('Y-m-d'); ?></time>
             </span>
 
-            <?php if ($showCategory && $post->categories): ?>
-              <span class="info-item article-category">
-                <span class="icon-[ph--folder-bold]"></span>
-                <?php $post->category(','); ?>
-              </span>
+            <?php if ($showCategory): ?>
+              <?php
+              $cid = isset($post->cid) ? (int) $post->cid : 0;
+              $preloadedCats = $cid > 0 ? clarity_categories_cache_store() : [];
+              if ($cid > 0 && array_key_exists($cid, $preloadedCats)) {
+                  $catItems = $preloadedCats[$cid];
+                  if (!empty($catItems)):
+                      $links = [];
+                      foreach ($catItems as $catItem) {
+                          $catHref = htmlspecialchars(clarity_safe_url((string) ($catItem['permalink'] ?? ''), '#'), ENT_QUOTES, 'UTF-8');
+                          $catName = htmlspecialchars((string) ($catItem['name'] ?? ''), ENT_QUOTES, 'UTF-8');
+                          $links[] = '<a href="' . $catHref . '">' . $catName . '</a>';
+                      }
+                      ?>
+                      <span class="info-item article-category">
+                        <span class="icon-[ph--folder-bold]"></span>
+                        <?php echo implode(',', $links); ?>
+                      </span>
+                  <?php
+                  endif;
+              } elseif ($post->categories) {
+                  ?>
+                  <span class="info-item article-category">
+                    <span class="icon-[ph--folder-bold]"></span>
+                    <?php $post->category(','); ?>
+                  </span>
+                  <?php
+              }
+              ?>
             <?php endif; ?>
 
             <span class="info-item">
@@ -1299,20 +1733,53 @@ function clarity_get_widgets(): array
     return clarity_parse_lines($raw);
 }
 
+function clarity_site_post_stats(?array $prime = null): array
+{
+    static $stats = null;
+    if (is_array($prime)) {
+        $stats = [
+            'count' => max(0, (int) ($prime['count'] ?? 0)),
+            'latest' => isset($prime['latest']) ? (int) $prime['latest'] : 0,
+        ];
+        return $stats;
+    }
+    if ($stats !== null) {
+        return $stats;
+    }
+
+    $stats = ['count' => 0, 'latest' => 0];
+    try {
+        $db = \Typecho\Db::get();
+        $options = \Typecho\Widget::widget('Widget_Options');
+        $row = $db->fetchRow(
+            $db->select(['COUNT(cid)' => 'post_count', 'MAX(created)' => 'latest_created'])
+                ->from('table.contents')
+                ->where('table.contents.type = ?', 'post')
+                ->where('table.contents.status = ?', 'publish')
+                ->where('table.contents.created < ?', $options->time)
+        );
+        if (is_array($row)) {
+            $stats['count'] = max(0, (int) ($row['post_count'] ?? 0));
+            $stats['latest'] = max(0, (int) ($row['latest_created'] ?? 0));
+        }
+    } catch (\Throwable $e) {
+    }
+    return $stats;
+}
+
 function clarity_get_latest_post_time(): ?string
 {
-    $latest = \Typecho\Widget::widget('Widget_Contents_Post_Recent', 'pageSize=1');
-    if ($latest->have()) {
-        $latest->next();
-        return $latest->date->format('c');
+    $stats = clarity_site_post_stats();
+    if (!empty($stats['latest'])) {
+        return (new \Typecho\Date((int) $stats['latest']))->format('c');
     }
     return null;
 }
 
 function clarity_get_post_count(): int
 {
-    $stat = \Typecho\Widget::widget('Widget_Stat');
-    return (int) ($stat->publishedPostsNum ?? 0);
+    $stats = clarity_site_post_stats();
+    return (int) ($stats['count'] ?? 0);
 }
 
 function clarity_should_show_toc($widget, string $type): bool

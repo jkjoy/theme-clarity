@@ -28,84 +28,46 @@ function clarity_member_find_page_url(array $templates, array $slugs = []): stri
         return $cache[$cacheKey];
     }
 
-    $options = \Typecho\Widget::widget('Widget_Options');
-    $indexBase = (string) ($options->index ?? '');
+    $pages = clarity_all_pages();
+    $matched = null;
 
-    try {
-        $db = \Typecho\Db::get();
-        $row = null;
-
-        if (!empty($templates)) {
-            $select = $db->select()
-                ->from('table.contents')
-                ->where('table.contents.type = ?', 'page')
-                ->where('(table.contents.status = ? OR table.contents.status = ?)', 'publish', 'hidden');
-
-            $conds = [];
-            $params = [];
-            foreach ($templates as $tpl) {
-                $conds[] = 'table.contents.template = ?';
-                $params[] = $tpl;
+    if (!empty($templates)) {
+        $tplSet = array_flip($templates);
+        foreach ($pages as $candidate) {
+            $tpl = (string) ($candidate['template'] ?? '');
+            if ($tpl === '' || !isset($tplSet[$tpl])) {
+                continue;
             }
-            $select->where('(' . implode(' OR ', $conds) . ')', ...$params);
-
-            $rows = $db->fetchAll(
-                $select->order('table.contents.created', \Typecho\Db::SORT_DESC)->limit(10)
-            );
-            foreach ($rows as $candidate) {
-                if (($candidate['status'] ?? '') === 'publish') {
-                    $row = $candidate;
-                    break;
-                }
+            if (($candidate['status'] ?? '') === 'publish') {
+                $matched = $candidate;
+                break;
             }
-            if (!$row && !empty($rows)) {
-                $row = $rows[0];
+            if ($matched === null) {
+                $matched = $candidate;
             }
         }
-
-        if (!$row && !empty($slugs)) {
-            $select = $db->select()
-                ->from('table.contents')
-                ->where('table.contents.type = ?', 'page')
-                ->where('(table.contents.status = ? OR table.contents.status = ?)', 'publish', 'hidden');
-
-            $conds = [];
-            $params = [];
-            foreach ($slugs as $slug) {
-                $conds[] = 'table.contents.slug = ?';
-                $params[] = $slug;
-            }
-            $select->where('(' . implode(' OR ', $conds) . ')', ...$params);
-
-            $rows = $db->fetchAll(
-                $select->order('table.contents.created', \Typecho\Db::SORT_DESC)->limit(10)
-            );
-            foreach ($rows as $candidate) {
-                if (($candidate['status'] ?? '') === 'publish') {
-                    $row = $candidate;
-                    break;
-                }
-            }
-            if (!$row && !empty($rows)) {
-                $row = $rows[0];
-            }
-        }
-
-        if ($row) {
-            $url = trim((string) \Typecho\Router::url('page', $row, $indexBase));
-            if ($url !== '') {
-                if (!preg_match('#^https?://#i', $url) && strpos($url, '//') !== 0) {
-                    $url = \Typecho\Common::url($url, $options->siteUrl);
-                }
-                $cache[$cacheKey] = $url;
-                return $url;
-            }
-        }
-    } catch (\Throwable $e) {
     }
 
-    $cache[$cacheKey] = '';
-    return '';
+    if (!$matched && !empty($slugs)) {
+        $slugSet = array_flip($slugs);
+        foreach ($pages as $candidate) {
+            $slug = (string) ($candidate['slug'] ?? '');
+            if ($slug === '' || !isset($slugSet[$slug])) {
+                continue;
+            }
+            if (($candidate['status'] ?? '') === 'publish') {
+                $matched = $candidate;
+                break;
+            }
+            if ($matched === null) {
+                $matched = $candidate;
+            }
+        }
+    }
+
+    $url = $matched ? trim((string) ($matched['permalink'] ?? '')) : '';
+    $cache[$cacheKey] = $url;
+    return $url;
 }
 
 function clarity_member_append_query(string $baseUrl, array $params): string

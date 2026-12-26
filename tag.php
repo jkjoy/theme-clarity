@@ -39,15 +39,15 @@ $tagsIndexUrl = \Typecho\Common::url('tags', $this->options->index);
       <menu class="posts-container proper-height">
         <?php
         $posts = [];
-        $cids = [];
         while ($this->next()) {
-            $cid = (int) ($this->cid ?? 0);
-            if ($cid > 0) {
-                $cids[] = $cid;
-            }
             $posts[] = clone $this;
         }
-        clarity_views_preload($cids);
+        clarity_posts_preload($posts, [
+            'fields' => true,
+            'views' => true,
+            'authors' => false,
+            'categories' => false,
+        ]);
         $delayIndex = 0;
         foreach ($posts as $postItem) {
             echo clarity_render_post_card($postItem, [
@@ -81,13 +81,25 @@ $tagsIndexUrl = \Typecho\Common::url('tags', $this->options->index);
     <?php endif; ?>
 
     <menu class="tag-list">
-      <?php $delayIndex = 0; ?>
-      <?php while ($this->next()): ?>
-        <?php $cover = clarity_safe_url(clarity_get_cover($this), ''); ?>
-        <?php $postTitle = clarity_display_text((string) $this->title); ?>
+      <?php
+      $listPosts = [];
+      while ($this->next()) {
+          $listPosts[] = clone $this;
+      }
+      clarity_posts_preload($listPosts, [
+          'fields' => true,
+          'views' => false,
+          'authors' => false,
+          'categories' => false,
+      ]);
+      $delayIndex = 0;
+      foreach ($listPosts as $postItem):
+          $cover = clarity_safe_url(clarity_get_cover($postItem), '');
+          $postTitle = clarity_display_text((string) $postItem->title);
+      ?>
         <li class="article-item" style="--delay: <?php echo ($delayIndex * 0.03); ?>s">
-          <time><?php $this->date('m/d'); ?></time>
-          <a href="<?php $this->permalink(); ?>" class="article-link gradient-card" title="<?php echo htmlspecialchars(clarity_get_excerpt($this, 80), ENT_QUOTES, 'UTF-8'); ?>">
+          <time><?php $postItem->date('m/d'); ?></time>
+          <a href="<?php echo htmlspecialchars(clarity_safe_url((string) $postItem->permalink, '#'), ENT_QUOTES, 'UTF-8'); ?>" class="article-link gradient-card" title="<?php echo htmlspecialchars(clarity_get_excerpt($postItem, 80), ENT_QUOTES, 'UTF-8'); ?>">
             <span class="article-title"><?php echo $postTitle; ?></span>
             <?php if ($cover !== ''): ?>
               <img src="<?php echo htmlspecialchars($cover, ENT_QUOTES, 'UTF-8'); ?>" class="article-cover" loading="lazy" alt="<?php echo $postTitle; ?>" />
@@ -95,10 +107,10 @@ $tagsIndexUrl = \Typecho\Common::url('tags', $this->options->index);
           </a>
         </li>
         <?php $delayIndex++; ?>
-      <?php endwhile; ?>
+      <?php endforeach; ?>
     </menu>
 
-    <?php if (!$this->have()): ?>
+    <?php if (empty($listPosts)): ?>
       <div class="empty-state">
         <span class="icon-[ph--article-bold]"></span>
         <p>该标签下暂无文章</p>

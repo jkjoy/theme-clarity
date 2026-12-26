@@ -1,7 +1,8 @@
 <?php if (!defined('__TYPECHO_ROOT_DIR__')) exit; ?>
 <?php
-$enableToc = clarity_should_show_toc($this, 'page');
+$enableToc = !$this->hidden && clarity_should_show_toc($this, 'page');
 clarity_set('showAside', $enableToc);
+clarity_set('isTocPage', $enableToc);
 clarity_set('pageTitle', null);
 clarity_set('isLinksPage', false);
 ?>

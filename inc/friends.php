@@ -22,19 +22,17 @@ function clarity_friends_links_url(): string
     }
 
     $url = '';
-    try {
-        $pages = \Typecho\Widget::widget('Widget_Contents_Page_List@clarityFriendsLinks');
-        while ($pages->next()) {
-            if ($pages->template === 'page-links.php') {
-                $url = (string) $pages->permalink;
-                break;
-            }
-            if ($url === '' && $pages->slug === 'links') {
-                $url = (string) $pages->permalink;
-            }
+    foreach (clarity_all_pages() as $page) {
+        if (($page['status'] ?? '') !== 'publish') {
+            continue;
         }
-    } catch (\Throwable $e) {
-        $url = '';
+        if (($page['template'] ?? '') === 'page-links.php') {
+            $url = (string) ($page['permalink'] ?? '');
+            break;
+        }
+        if ($url === '' && ($page['slug'] ?? '') === 'links') {
+            $url = (string) ($page['permalink'] ?? '');
+        }
     }
 
     return $url !== '' ? clarity_safe_url($url, '') : '';

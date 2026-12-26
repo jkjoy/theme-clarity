@@ -76,6 +76,12 @@ clarity_set('showAside', true);
 clarity_set('isMomentsPage', true);
 clarity_set('pageTitle', $isDetail ? clarity_opt('moment_title', '瞬间详情') : $title);
 clarity_set('momentFeed', $feedUrl);
+if (
+    !$isDetail && $tagParam === '' && (int) ($result['currentPage'] ?? 1) === 1 && !$readError
+    && ((int) ($result['totalPages'] ?? 1) <= 1 || count($items) >= max(0, (int) clarity_opt('moments_widget_count', '3')))
+) {
+    clarity_set('asideMomentsPrefetch', $items);
+}
 if ($isDetail && $items) {
     $item = $items[0];
     $summary = clarity_moment_plain_summary(clarity_moment_html((string) ($item['content'] ?? '')), !empty($item['media']), $title);

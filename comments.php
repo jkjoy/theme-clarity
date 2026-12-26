@@ -1,5 +1,19 @@
 <?php if (!defined('__TYPECHO_ROOT_DIR__')) exit; ?>
 <?php
+if (!function_exists('clarity_comments_known_authors')) {
+    function clarity_comments_known_authors(int $cid, int $coid = 0, ?string $author = null): array
+    {
+        static $known = [];
+        if ($cid <= 0) {
+            return [];
+        }
+        if ($coid > 0 && $author !== null) {
+            $known[$cid][$coid] = $author;
+        }
+        return $known[$cid] ?? [];
+    }
+}
+
 if (!function_exists('clarity_comments_author_map')) {
     function clarity_comments_author_map(int $cid): array
     {
@@ -46,14 +60,20 @@ if (!function_exists('threadedComments')) {
                 $commentClass .= ' comment-by-user';
             }
         }
+        $cid = isset($comments->cid) ? (int) $comments->cid : 0;
+        $coid = isset($comments->coid) ? (int) $comments->coid : 0;
+        $knownAuthors = clarity_comments_known_authors($cid, $coid, (string) ($comments->author ?? ''));
         $replyToName = '';
         if ($comments->levels > 0 && !empty($comments->parent)) {
             $parentId = (int) $comments->parent;
             if ($parentId > 0) {
-                $cid = isset($comments->cid) ? (int) $comments->cid : 0;
-                $authorMap = clarity_comments_author_map($cid);
-                if (isset($authorMap[$parentId])) {
-                    $replyToName = (string) $authorMap[$parentId];
+                if (isset($knownAuthors[$parentId])) {
+                    $replyToName = (string) $knownAuthors[$parentId];
+                } else {
+                    $authorMap = clarity_comments_author_map($cid);
+                    if (isset($authorMap[$parentId])) {
+                        $replyToName = (string) $authorMap[$parentId];
+                    }
                 }
             }
         }

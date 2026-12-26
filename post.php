@@ -1,7 +1,8 @@
 <?php if (!defined('__TYPECHO_ROOT_DIR__')) exit; ?>
 <?php
-$enableToc = clarity_should_show_toc($this, 'post');
+$enableToc = !$this->hidden && clarity_should_show_toc($this, 'post');
 clarity_set('showAside', $enableToc);
+clarity_set('isTocPage', $enableToc);
 clarity_set('pageTitle', null);
 clarity_set('isLinksPage', false);
 ?>
@@ -189,57 +190,93 @@ $safePostTitle = clarity_display_text((string) ($this->title ?? ''));
 </div>
 
 <?php
-$prevPost = null;
-$nextPost = null;
+$prevPostData = null;
+$nextPostData = null;
 try {
     $db = \Typecho\Db::get();
     $created = $this->created;
     $type = $this->type;
+    $olderRow = $db->fetchRow(
+        $db->select('cid', 'title', 'slug', 'created', 'type')
+            ->from('table.contents')
+            ->where('table.contents.created < ?', $created)
+            ->where('table.contents.status = ?', 'publish')
+            ->where('table.contents.type = ?', $type)
+            ->where("table.contents.password IS NULL OR table.contents.password = ''")
+            ->order('table.contents.created', \Typecho\Db::SORT_DESC)
+            ->limit(1)
+    );
+    $newerRow = $db->fetchRow(
+        $db->select('cid', 'title', 'slug', 'created', 'type')
+            ->from('table.contents')
+            ->where('table.contents.created > ? AND table.contents.created < ?', $created, $this->options->time)
+            ->where('table.contents.status = ?', 'publish')
+            ->where('table.contents.type = ?', $type)
+            ->where("table.contents.password IS NULL OR table.contents.password = ''")
+            ->order('table.contents.created', \Typecho\Db::SORT_ASC)
+            ->limit(1)
+    );
+
     if (clarity_bool(clarity_opt('cursor_order', '1'))) {
-        $prevQuery = $db->select()->from('table.contents')
-            ->where('table.contents.created < ?', $created)
-            ->where('table.contents.status = ?', 'publish')
-            ->where('table.contents.type = ?', $type)
-            ->where("table.contents.password IS NULL OR table.contents.password = ''")
-            ->order('table.contents.created', \Typecho\Db::SORT_DESC)
-            ->limit(1);
-        $nextQuery = $db->select()->from('table.contents')
-            ->where('table.contents.created > ? AND table.contents.created < ?', $created, $this->options->time)
-            ->where('table.contents.status = ?', 'publish')
-            ->where('table.contents.type = ?', $type)
-            ->where("table.contents.password IS NULL OR table.contents.password = ''")
-            ->order('table.contents.created', \Typecho\Db::SORT_ASC)
-            ->limit(1);
+        $prevRow = is_array($olderRow) ? $olderRow : null;
+        $nextRow = is_array($newerRow) ? $newerRow : null;
     } else {
-        $prevQuery = $db->select()->from('table.contents')
-            ->where('table.contents.created > ? AND table.contents.created < ?', $created, $this->options->time)
-            ->where('table.contents.status = ?', 'publish')
-            ->where('table.contents.type = ?', $type)
-            ->where("table.contents.password IS NULL OR table.contents.password = ''")
-            ->order('table.contents.created', \Typecho\Db::SORT_ASC)
-            ->limit(1);
-        $nextQuery = $db->select()->from('table.contents')
-            ->where('table.contents.created < ?', $created)
-            ->where('table.contents.status = ?', 'publish')
-            ->where('table.contents.type = ?', $type)
-            ->where("table.contents.password IS NULL OR table.contents.password = ''")
-            ->order('table.contents.created', \Typecho\Db::SORT_DESC)
-            ->limit(1);
+        $prevRow = is_array($newerRow) ? $newerRow : null;
+        $nextRow = is_array($olderRow) ? $olderRow : null;
     }
-    $prevPost = clarity_contents_from('clarity_prev_' . $this->cid, $prevQuery);
-    $nextPost = clarity_contents_from('clarity_next_' . $this->cid, $nextQuery);
+
+    $neighborCids = [];
+    if ($prevRow && !empty($prevRow['cid'])) {
+        $neighborCids[] = (int) $prevRow['cid'];
+    }
+    if ($nextRow && !empty($nextRow['cid'])) {
+        $neighborCids[] = (int) $nextRow['cid'];
+    }
+
+    $neighborCatMap = [];
+    if (!empty($neighborCids) && clarity_post_route_needs_category()) {
+        $catRows = $db->fetchAll(
+            $db->select('table.relationships.cid', 'table.metas.slug')
+                ->from('table.relationships')
+                ->join('table.metas', 'table.relationships.mid = table.metas.mid')
+                ->where('table.metas.type = ?', 'category')
+                ->where('table.relationships.cid IN ?', $neighborCids)
+                ->order('table.metas.order', \Typecho\Db::SORT_ASC)
+        );
+        foreach ($catRows as $catRow) {
+            $cid = (int) ($catRow['cid'] ?? 0);
+            if ($cid > 0 && !isset($neighborCatMap[$cid])) {
+                $neighborCatMap[$cid] = (string) ($catRow['slug'] ?? '');
+            }
+        }
+    }
+
+    if ($prevRow) {
+        $prevPostData = [
+            'title' => (string) ($prevRow['title'] ?? ''),
+            'permalink' => clarity_build_post_permalink($prevRow, $neighborCatMap),
+            'date' => !empty($prevRow['created']) ? (new \Typecho\Date((int) $prevRow['created']))->format('Y-m-d') : '',
+        ];
+    }
+    if ($nextRow) {
+        $nextPostData = [
+            'title' => (string) ($nextRow['title'] ?? ''),
+            'permalink' => clarity_build_post_permalink($nextRow, $neighborCatMap),
+            'date' => !empty($nextRow['created']) ? (new \Typecho\Date((int) $nextRow['created']))->format('Y-m-d') : '',
+        ];
+    }
 } catch (\Throwable $e) {
 }
 ?>
 
-<?php if (($prevPost && $prevPost->have()) || ($nextPost && $nextPost->have())): ?>
+<?php if ($prevPostData || $nextPostData): ?>
   <div class="surround-post">
-    <?php if ($prevPost && $prevPost->have() && $prevPost->next()): ?>
-      <a href="<?php echo htmlspecialchars(clarity_safe_url((string) $prevPost->permalink, '#'), ENT_QUOTES, 'UTF-8'); ?>" class="surround-link">
+    <?php if ($prevPostData): ?>
+      <a href="<?php echo htmlspecialchars(clarity_safe_url($prevPostData['permalink'], '#'), ENT_QUOTES, 'UTF-8'); ?>" class="surround-link">
         <span class="icon-[solar--rewind-back-bold-duotone] rtl-flip"></span>
         <div class="surround-text">
-          <strong class="title text-creative"><?php echo clarity_display_text((string) $prevPost->title); ?></strong>
-          <span class="date"><?php echo htmlspecialchars((string) $prevPost->date('Y-m-d'), ENT_QUOTES, 'UTF-8'); ?></span>
+          <strong class="title text-creative"><?php echo clarity_display_text($prevPostData['title']); ?></strong>
+          <span class="date"><?php echo htmlspecialchars($prevPostData['date'], ENT_QUOTES, 'UTF-8'); ?></span>
         </div>
       </a>
     <?php else: ?>
@@ -249,12 +286,12 @@ try {
       </div>
     <?php endif; ?>
 
-    <?php if ($nextPost && $nextPost->have() && $nextPost->next()): ?>
-      <a href="<?php echo htmlspecialchars(clarity_safe_url((string) $nextPost->permalink, '#'), ENT_QUOTES, 'UTF-8'); ?>" class="surround-link align-end">
+    <?php if ($nextPostData): ?>
+      <a href="<?php echo htmlspecialchars(clarity_safe_url($nextPostData['permalink'], '#'), ENT_QUOTES, 'UTF-8'); ?>" class="surround-link align-end">
         <span class="icon-[solar--rewind-forward-bold-duotone] rtl-flip"></span>
         <div class="surround-text">
-          <strong class="title text-creative"><?php echo clarity_display_text((string) $nextPost->title); ?></strong>
-          <span class="date"><?php echo htmlspecialchars((string) $nextPost->date('Y-m-d'), ENT_QUOTES, 'UTF-8'); ?></span>
+          <strong class="title text-creative"><?php echo clarity_display_text($nextPostData['title']); ?></strong>
+          <span class="date"><?php echo htmlspecialchars($nextPostData['date'], ENT_QUOTES, 'UTF-8'); ?></span>
         </div>
       </a>
     <?php else: ?>

@@ -29,6 +29,11 @@ try {
             ->order('table.contents.created', \Typecho\Db::SORT_DESC)
     );
 
+    clarity_site_post_stats([
+        'count' => count($rows),
+        'latest' => !empty($rows) ? (int) ($rows[0]['created'] ?? 0) : 0,
+    ]);
+
     if (!empty($rows)) {
         $cids = [];
         foreach ($rows as $row) {
@@ -38,9 +43,9 @@ try {
             }
         }
 
-        // Batch fetch first category slug per post for route URLs that contain {category}/{directory}
+        // Batch fetch first category slug per post only when post routes actually use {category}/{directory}
         $categoryMap = [];
-        if (!empty($cids)) {
+        if (!empty($cids) && clarity_post_route_needs_category()) {
             try {
                 $catRows = $db->fetchAll(
                     $db->select('table.relationships.cid', 'table.metas.slug')

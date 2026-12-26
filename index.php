@@ -19,7 +19,26 @@ $showDefaultCover = clarity_bool(clarity_opt('default_cover', '1'));
 $showAuthor = clarity_bool(clarity_opt('show_post_author', '1'));
 $stickyCids = clarity_get_sticky_cids();
 $stickyMap = !empty($stickyCids) ? array_fill_keys($stickyCids, true) : [];
+$regularPosts = [];
+$regularByCid = [];
+while ($this->next()) {
+    $cloned = clone $this;
+    $cid = (int) ($cloned->cid ?? 0);
+    if ($cid > 0) {
+        $regularByCid[$cid] = $cloned;
+    }
+    $regularPosts[] = $cloned;
+}
+if (!empty($regularByCid)) {
+    clarity_posts_cache_store($regularByCid);
+}
 $stickyPosts = ($isHomePage && !empty($stickyCids)) ? clarity_get_sticky_posts($stickyCids) : [];
+clarity_posts_preload(array_merge($featuredPosts, $stickyPosts, $regularPosts), [
+    'fields' => true,
+    'views' => true,
+    'authors' => $showAuthor,
+    'categories' => true,
+]);
 ?>
 
 <?php clarity_render_brand_header($subtitle, true); ?>
@@ -64,17 +83,6 @@ $stickyPosts = ($isHomePage && !empty($stickyCids)) ? clarity_get_sticky_posts($
 
   <menu class="posts-container proper-height">
     <?php
-    $regularPosts = [];
-    $allCids = $stickyCids;
-    while ($this->next()) {
-        $cid = (int) ($this->cid ?? 0);
-        if ($cid > 0) {
-            $allCids[] = $cid;
-        }
-        $regularPosts[] = clone $this;
-    }
-    clarity_views_preload($allCids);
-
     $cards = [];
     $renderedCids = [];
     $pushCard = function ($post, bool $isSticky) use (&$cards, &$renderedCids, $showDefaultCover, $showAuthor) {
@@ -106,8 +114,7 @@ $stickyPosts = ($isHomePage && !empty($stickyCids)) ? clarity_get_sticky_posts($
         if (isset($stickyMap[$cid])) {
             continue;
         }
-        $isSticky = isset($postItem->fields->sticky) && clarity_bool($postItem->fields->sticky);
-        $pushCard($postItem, $isSticky);
+        $pushCard($postItem, false);
     }
 
     $delayIndex = 0;

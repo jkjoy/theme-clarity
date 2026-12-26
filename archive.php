@@ -34,15 +34,15 @@ $showFeatured = !empty($featuredPosts);
   <menu class="posts-container proper-height">
     <?php
     $posts = [];
-    $cids = [];
     while ($this->next()) {
-        $cid = (int) ($this->cid ?? 0);
-        if ($cid > 0) {
-            $cids[] = $cid;
-        }
         $posts[] = clone $this;
     }
-    clarity_views_preload($cids);
+    clarity_posts_preload($posts, [
+        'fields' => true,
+        'views' => true,
+        'authors' => $showAuthor,
+        'categories' => true,
+    ]);
     $delayIndex = 0;
     foreach ($posts as $postItem) {
         echo clarity_render_post_card($postItem, [

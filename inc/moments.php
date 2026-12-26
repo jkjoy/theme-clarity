@@ -7,15 +7,17 @@ function clarity_moments_base_url(): string
 {
     static $url = null;
     if ($url === null) {
-        $pages = \Typecho\Widget::widget('Widget_Contents_Page_List@clarityMoments');
         $url = (string) \Typecho\Widget::widget('Widget_Options')->siteUrl;
-        while ($pages->next()) {
-            if ($pages->template === 'page-moments.php') {
-                $url = (string) $pages->permalink;
+        foreach (clarity_all_pages() as $page) {
+            if (($page['status'] ?? '') !== 'publish') {
+                continue;
+            }
+            if (($page['template'] ?? '') === 'page-moments.php') {
+                $url = (string) ($page['permalink'] ?? $url);
                 break;
             }
-            if ($pages->slug === 'moments') {
-                $url = (string) $pages->permalink;
+            if (($page['slug'] ?? '') === 'moments') {
+                $url = (string) ($page['permalink'] ?? $url);
             }
         }
     }
