@@ -109,6 +109,10 @@ $customHeadHtml = trim((string) clarity_opt('headhtml', ''));
       <link rel="stylesheet" href="<?php $this->options->themeUrl('assets/dist/friends.css'); ?>?v=<?php echo CLARITY_VERSION; ?>" />
       <script defer src="<?php $this->options->themeUrl('assets/dist/friends.js'); ?>?v=<?php echo CLARITY_VERSION; ?>"></script>
     <?php endif; ?>
+    <?php if (clarity_get('isSteamPage')): ?>
+      <link rel="stylesheet" href="<?php $this->options->themeUrl('assets/dist/steam.css'); ?>?v=<?php echo CLARITY_VERSION; ?>" />
+      <script defer src="<?php $this->options->themeUrl('assets/dist/steam.js'); ?>?v=<?php echo CLARITY_VERSION; ?>"></script>
+    <?php endif; ?>
     <script>
       (function () {
         function legacyCopy(text) {

@@ -793,6 +793,71 @@ function themeConfig($form)
     );
     $form->addInput($bangumiCacheMinutes);
 
+    $steamTitle = new \Typecho\Widget\Helper\Form\Element\Text(
+        'clarity_steam_title',
+        null,
+        'Steam',
+        _t('Steam 页面标题'),
+        _t('新建独立页面并选择「Steam」模板，展示个人资料、近期游玩与游戏库。')
+    );
+    $form->addInput($steamTitle);
+
+    $steamId = new \Typecho\Widget\Helper\Form\Element\Text(
+        'clarity_steam_id',
+        null,
+        '',
+        _t('Steam ID / 主页链接'),
+        _t('支持 17 位 SteamID64、自定义个性域名（Vanity URL）或完整 Steam 主页链接')
+    );
+    $form->addInput($steamId);
+
+    $steamApiKey = new \Typecho\Widget\Helper\Form\Element\Text(
+        'clarity_steam_api_key',
+        null,
+        '',
+        _t('Steam Web API Key'),
+        _t('前往 steamcommunity.com/dev/apikey 申请；仅在服务器端调用，不会下发到浏览器。需将 Steam 隐私设置中的「游戏详情」设为公开。')
+    );
+    $form->addInput($steamApiKey);
+
+    $steamCacheMinutes = new \Typecho\Widget\Helper\Form\Element\Text(
+        'clarity_steam_cache_minutes',
+        null,
+        '60',
+        _t('Steam 缓存时间（分钟）'),
+        _t('默认 60 分钟，有效范围 1–10080 分钟；缓存文件位于 /usr/cache')
+    );
+    $steamCacheMinutes->input->setAttribute('class', 'w-10');
+    $form->addInput($steamCacheMinutes->addRule('isInteger', _t('请填写整数数字')));
+
+    $steamPageSize = new \Typecho\Widget\Helper\Form\Element\Text(
+        'clarity_steam_page_size',
+        null,
+        '24',
+        _t('Steam 游戏库每次加载条数'),
+        _t('首屏及每次点击「加载更多」展示的游戏数量（6–100，默认 24）')
+    );
+    $steamPageSize->input->setAttribute('class', 'w-10');
+    $form->addInput($steamPageSize->addRule('isInteger', _t('请填写整数数字')));
+
+    $steamApiProxy = new \Typecho\Widget\Helper\Form\Element\Text(
+        'clarity_steam_api_proxy',
+        null,
+        '',
+        _t('Steam API 反代地址（可选）'),
+        _t('留空使用官方 https://api.steampowered.com；如需反代请填写 https:// 开头的域名（不含末尾斜杠）')
+    );
+    $form->addInput($steamApiProxy);
+
+    $steamCdnProxy = new \Typecho\Widget\Helper\Form\Element\Text(
+        'clarity_steam_cdn_proxy',
+        null,
+        '',
+        _t('Steam 封面图反代前缀（可选）'),
+        _t('留空使用官方 https://shared.fastly.steamstatic.com/store_item_assets/steam/apps；封面地址会拼接为 {前缀}/{appid}/header.jpg')
+    );
+    $form->addInput($steamCdnProxy);
+
     $memberUploadMaxMb = new \Typecho\Widget\Helper\Form\Element\Text(
         'clarity_member_upload_max_mb',
         null,
@@ -1221,6 +1286,13 @@ function clarity_theme_config_admin_assets(): string
             'clarity_bangumis_title',
             'clarity_bangumis_uid',
             'clarity_bangumi_cache_minutes',
+            'clarity_steam_title',
+            'clarity_steam_id',
+            'clarity_steam_api_key',
+            'clarity_steam_cache_minutes',
+            'clarity_steam_page_size',
+            'clarity_steam_api_proxy',
+            'clarity_steam_cdn_proxy',
             'clarity_member_upload_max_mb',
             'clarity_member_upload_hourly_limit',
             'clarity_owner_birthday',

@@ -17,6 +17,10 @@ if (!defined('CLARITY_BANGUMI_CACHE_TTL')) {
     define('CLARITY_BANGUMI_CACHE_TTL', 86400);
 }
 
+if (!defined('CLARITY_STEAM_CACHE_TTL')) {
+    define('CLARITY_STEAM_CACHE_TTL', 3600);
+}
+
 if (!defined('CLARITY_GITHUB_UPDATE_TTL')) {
     define('CLARITY_GITHUB_UPDATE_TTL', 1800);
 }
@@ -30,6 +34,7 @@ require_once __DIR__ . '/inc/views.php';
 require_once __DIR__ . '/inc/moments.php';
 require_once __DIR__ . '/inc/friends.php';
 require_once __DIR__ . '/inc/bangumi.php';
+require_once __DIR__ . '/inc/steam.php';
 require_once __DIR__ . '/inc/updater.php';
 require_once __DIR__ . '/inc/weather.php';
 require_once __DIR__ . '/inc/member.php';

@@ -6,7 +6,7 @@
 
 [![Typecho](https://img.shields.io/badge/Typecho-1.2.1+-blue?style=flat-square)](https://typecho.org/)
 [![License](https://img.shields.io/badge/License-GPL--3.0-green?style=flat-square)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.5.2-orange?style=flat-square)](./readme.md)
+[![Version](https://img.shields.io/badge/Version-1.6.0-orange?style=flat-square)](./readme.md)
 
 [🌐 预览站点](https://www.laosun.de)
 
@@ -25,6 +25,7 @@
   - 图库：`page-photos.php`
   - 瞬间：`page-moments.php`
   - 追番：`page-bangumis.php`
+  - Steam：`page-steam.php`
   - 会员中心：`page-user.php`（支持设为「隐藏」不出现在导航，侧边栏登录入口自动对接；默认展示个人概览与我的文章）
   - 可选独立子页模板（未创建时自动走 `/user?view=...` 兜底）：前台写作 `page-write.php`、发布瞬间 `page-moment-post.php`（仅管理员 + `Enhancement`）、账号设置 `page-profile.php`
 
@@ -108,6 +109,17 @@
 ### 📺 追番
 - `追番页面标题`
 - `B 站 UID`（填写后自动拉取追番数据）
+
+### 🎮 Steam
+- 在「管理 → 独立页面」新建页面并选择「Steam」模板（建议缩略名 `steam`）。
+- 在「设置外观 → 页面」配置：
+  - `Steam 页面标题`
+  - `Steam ID / 主页链接`（支持 17 位 SteamID64、自定义个性域名或完整 Steam 主页链接）
+  - `Steam Web API Key`（前往 `steamcommunity.com/dev/apikey` 申请，仅在服务端调用，不下发浏览器）
+  - `Steam 缓存时间（分钟）`（默认 60 分钟，缓存存于 `/usr/cache`）
+  - `Steam 游戏库每次加载条数`（6–100，默认 24，支持分类筛选、关键词搜索、排序与「加载更多」）
+  - 可选：`Steam API 反代地址`、`Steam 封面图反代前缀`
+- 请在 Steam「编辑个人资料 → 隐私设置」中将「游戏详情」设为公开，并取消勾选隐藏总游戏时间，以便展示完整游戏库与游玩时长统计。
 
 ## 🧩 自定义字段
 - `cover`：文章/页面封面图

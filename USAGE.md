@@ -1,10 +1,10 @@
 # Clarity（Typecho）详细使用教程与后台设置完全指南
 
-> 适用主题版本：**Clarity v1.5.2**  
+> 适用主题版本：**Clarity v1.6.0**  
 > 适用程序：**Typecho 1.2.1+**（兼容 Typecho 1.3）  
 > 后台入口：`Typecho 后台 → 外观 → 设置外观`
 
-本文档涵盖 Clarity 主题的**环境与插件依赖、安装步骤、12 个独立页面模板、后台全部 9 个标签页下的 100 个设置项与 3 个工具面板、14 个文章自定义字段**以及常见问题排查。每个设置项均标明了**控件类型、默认值、详细用法与依赖条件**。
+本文档涵盖 Clarity 主题的**环境与插件依赖、安装步骤、13 个独立页面模板、后台全部 9 个标签页下的 107 个设置项与 3 个工具面板、14 个文章自定义字段**以及常见问题排查。每个设置项均标明了**控件类型、默认值、详细用法与依赖条件**。
 
 ---
 
@@ -18,7 +18,7 @@
   - [4.2 导航（4 项）](#42-导航4-项)
   - [4.3 侧栏（18 项）](#43-侧栏18-项)
   - [4.4 文章（20 项）](#44-文章20-项)
-  - [4.5 页面（32 项）](#45-页面32-项)
+  - [4.5 页面（39 项）](#45-页面39-项)
   - [4.6 页脚（12 项）](#46-页脚12-项)
   - [4.7 评论（1 项）](#47-评论1-项)
   - [4.8 高级（3 项）](#48-高级3-项)
@@ -43,9 +43,9 @@
 
 | 依赖项 | 依赖它的功能 | 缺少时的表现 |
 | --- | --- | --- |
-| `curl` 扩展（或 `allow_url_fopen=On`） | 侧栏天气代理、B 站追番拉取、后台在线检查更新与升级 | 无法请求外部接口，相关组件显示失败或空状态 |
+| `curl` 扩展（或 `allow_url_fopen=On`） | 侧栏天气代理、B 站追番拉取、Steam 信息拉取、后台在线检查更新与升级 | 无法请求外部接口，相关组件显示失败或空状态 |
 | `ZipArchive` 扩展（`php-zip`） | 后台「备份更新 → 在线升级」 | 只能检查更新并手动前往 GitHub 下载，无法一键在线覆盖升级 |
-| `usr/cache/` 目录可写 | 侧栏天气缓存（30 分钟/访客 IP）、B 站追番缓存 | 无法持久化缓存，可能退化或读取失败 |
+| `usr/cache/` 目录可写 | 侧栏天气缓存（30 分钟/访客 IP）、B 站追番缓存、Steam 缓存 | 无法持久化缓存，可能退化或读取失败 |
 | 主题目录 `usr/themes/<主题目录>` 可写 | 后台一键在线升级 | 在线升级提示目录不可写 |
 | 站点上传目录可写（或 `Enhancement` S3） | 会员中心前台写作图片上传 | 前台图片上传失败 |
 
@@ -62,6 +62,7 @@
 | Iconify API（`api.iconify.design`） | 菜单、社交或页脚填写 `icon-[prefix--name]` / `ph ph-name` 图标时按需加载 SVG 掩码（主题已内置大量常用 `ph` 图标可离线渲染）。找图标可直接访问 [Iconify 图标库](https://icon-sets.iconify.design/) 或本主题主图标集 [Phosphor（ph）](https://icon-sets.iconify.design/ph/) |
 | 心知天气 API（`api.seniverse.com`） | 侧栏 `weather` 天气组件（服务端代理请求，密钥不下发浏览器） |
 | Bilibili API（`api.bilibili.com`） | 追番页 `page-bangumis.php` 自动拉取公开追番列表 |
+| Steam Web API（`api.steampowered.com`） | Steam 页 `page-steam.php` 服务端拉取个人资料、等级、近期游玩与游戏库（支持可选反代） |
 | GitHub API / Release（`api.github.com`） | 后台主题检查更新与一键在线升级 |
 | Cravatar / Gravatar | 评论头像、登录用户头像、友链邮箱默认头像 |
 | 开往（`travellings.cn`） / Uptime Kuma | 页脚可选外链与状态徽章 |
@@ -92,6 +93,7 @@
 | `page-moments.php` | 瞬间 | `moments` | 显示 | 推荐 **`Enhancement ≥ 1.14.0`**（支持公开瞬间、标签筛选、点赞、详情页、RSS 与原生评论）；未启用时只读降级为 `clarity_moments_data` JSON |
 | `page-photos.php` | 图库 | `photos` | 显示 | 优先读取当前独立页面上传并关联的图片附件；无附件时降级读取 `clarity_photos_data` JSON |
 | `page-bangumis.php` | 追番 | `bangumis` | 显示 | 依赖后台填写「B 站 UID」+ 服务器可访问 B 站 API + `usr/cache` 可写 + B 站账号追番列表设为公开 |
+| `page-steam.php` | Steam | `steam` | 显示 | 依赖后台填写「Steam ID / 主页链接」与「Steam Web API Key」+ 服务器可访问 Steam Web API（支持可选反代）+ `usr/cache` 可写 + Steam 隐私设置公开「游戏详情」 |
 | `page-user.php` | 会员中心 | `user` | 隐藏 | 无外部插件强依赖；可设为「隐藏」不出现在自动导航，配合「导航 → 用户登录入口」自动对接；默认提供个人概览、我的文章、前台写作与账号设置 |
 | `page-write.php` | 前台写作 | `write` | 隐藏 | 可选独立子页（未创建时自动走 `/user?view=write`）；需要具备投稿权限的登录用户（`contributor` 及以上）；使用 `Enhancement` S3 时自动解析图片库地址 |
 | `page-moment-post.php` | 发布瞬间 | `moment-post` | 隐藏 | 可选独立子页（未创建时自动走 `/user?view=moment-post`）；**仅管理员（`administrator`）+ 启用 `Enhancement`** 可用 |
@@ -410,9 +412,9 @@
 
 ---
 
-### 4.5 页面（32 项）
+### 4.5 页面（39 项）
 
-集中配置分类页、标签页、友链页、朋友文章页、图库页、瞬间页、追番页、会员中心与归档页。
+集中配置分类页、标签页、友链页、朋友文章页、图库页、瞬间页、追番页、Steam 页、会员中心与归档页。
 
 #### A. 分类页与标签页布局（2 项）
 
@@ -506,14 +508,26 @@
 | B 站 UID | `clarity_bangumis_uid` | 文本 / 空 | 填写你的 Bilibili 纯数字 UID，主题自动从 B 站公开接口拉取追番列表（支持全部/想看/在看/已看筛选） | **依赖**：1）B 站隐私设置中需公开「追番追剧」；2）服务器能访问 `api.bilibili.com`（PHP `curl` 或 `allow_url_fopen`）；3）`usr/cache/` 目录可写 |
 | 追番缓存时间（分钟） | `clarity_bangumi_cache_minutes` | 文本 / `1440` | 本地 JSON 缓存有效期（默认 24 小时，最小 1 分钟），避免频繁请求 B 站接口触发风控 | 缓存文件位于 `usr/cache/clarity-bangumis-<UID>.json`；拉取失败时会自动回退读取旧缓存 |
 
-#### G. 会员中心上传限制（2 项，作用于 `page-user.php` / `page-write.php`）
+#### G. Steam 页面（7 项，作用于 `page-steam.php`）
+
+| 设置项 | 键名 | 类型 / 默认值 | 详细说明 | 依赖与联动 |
+| --- | --- | --- | --- | --- |
+| Steam 页面标题 | `clarity_steam_title` | 文本 / `Steam` | Steam 页标题与网页 `<title>`（留空回退为独立页面标题） | 需创建 `page-steam.php` 独立页面 |
+| Steam ID / 主页链接 | `clarity_steam_id` | 文本 / 空 | 支持 17 位 SteamID64、自定义个性域名（Vanity URL）或完整 Steam 主页链接（`/profiles/...` 或 `/id/...`） | 填写个性域名时会自动通过 `ResolveVanityURL` 解析为 SteamID64 |
+| Steam Web API Key | `clarity_steam_api_key` | 文本 / 空 | 在 `steamcommunity.com/dev/apikey` 申请的密钥，**仅在服务器端请求 Steam API，不会下发到浏览器** | 需将 Steam 隐私设置中的「游戏详情」设为公开，并取消勾选隐藏总游戏时间 |
+| Steam 缓存时间（分钟） | `clarity_steam_cache_minutes` | 文本（整数） / `60` | 本地 JSON 缓存有效期（默认 60 分钟，有效范围 `1–10080` 分钟） | 缓存文件位于 `usr/cache/clarity-steam-<hash>.json`；请求失败时自动回退旧缓存 |
+| Steam 游戏库每次加载条数 | `clarity_steam_page_size` | 文本（整数） / `24` | 首屏及每次点击「加载更多」展示的游戏数量（有效范围 `6–100`） | 配合 `assets/dist/steam.js` 实现分类筛选、关键词搜索、排序与增量加载 |
+| Steam API 反代地址（可选） | `clarity_steam_api_proxy` | 文本 / 空 | 留空使用官方 `https://api.steampowered.com`；仅接受 `https://` 地址（不含末尾斜杠） | 适用于服务器直连 Steam API 较慢或受限的环境 |
+| Steam 封面图反代前缀（可选） | `clarity_steam_cdn_proxy` | 文本 / 空 | 留空使用官方 `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps` | 游戏封面会拼接为 `{前缀}/{appid}/header.jpg`，加载失败自动降级备用源或占位图 |
+
+#### H. 会员中心上传限制（2 项，作用于 `page-user.php` / `page-write.php`）
 
 | 设置项 | 键名 | 类型 / 默认值 | 详细说明 | 依赖与联动 |
 | --- | --- | --- | --- | --- |
 | 会员中心图片上传大小上限（MB） | `clarity_member_upload_max_mb` | 文本 / `5` | 限制会员中心前台写作上传单张图片的最大体积，代码钳制范围为 `1–20` MB | 实际单文件上限同时受 PHP `upload_max_filesize` 与 `post_max_size` 限制；仅对 `contributor` 及以上可写作角色生效 |
 | 会员中心每小时上传上限（张） | `clarity_member_upload_hourly_limit` | 文本 / `30` | 限制单个登录用户每小时最多在前台上传的图片数量（防刷保护） | 依赖 `page-user.php` 或 `page-write.php` 前台投稿上传接口 |
 
-#### H. 归档页面（2 项，作用于 `page-archives.php`）
+#### I. 归档页面（2 项，作用于 `page-archives.php`）
 
 | 设置项 | 键名 | 类型 / 默认值 | 详细说明 | 依赖与联动 |
 | --- | --- | --- | --- | --- |
