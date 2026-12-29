@@ -6,7 +6,7 @@
 
 [![Typecho](https://img.shields.io/badge/Typecho-1.2.1+-blue?style=flat-square)](https://typecho.org/)
 [![License](https://img.shields.io/badge/License-GPL--3.0-green?style=flat-square)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.6.0-orange?style=flat-square)](./readme.md)
+[![Version](https://img.shields.io/badge/Version-1.6.1-orange?style=flat-square)](./readme.md)
 
 [🌐 预览站点](https://www.laosun.de)
 
@@ -35,23 +35,9 @@
 
 ### 🔗 友链
 - `友链页面标题`：显示在友链页与移动端标题
-- `我的博客信息（JSON）`
-  - 示例：`{"title":"我的博客","url":"https://example.com","logo":"","description":"一句话","rss":"/feed"}`
 - `Enhancement` 插件已启用时，友链数据自动读取插件表（按分类分组）
 - `Enhancement` 插件中 `sort` 字段作为分组名，未设置则归入“友链”
-- `友链数据（JSON）`（当 `Enhancement` 插件未启用时作为备用）
-  - 示例：
-    ```json
-    [
-      {
-        "title": "友链",
-        "description": "一些朋友",
-        "links": [
-          { "name": "站点", "url": "https://example.com", "logo": "", "desc": "描述" }
-        ]
-      }
-    ]
-    ```
+- 「我的博客信息」自动读取站点名称、网址、Logo、副标题与 RSS 地址；「申请友链」说明优先读取当前友链独立页面的正文内容（留空显示默认文案）
 
 ### 📰 朋友文章
 - 启用 `Enhancement 1.6.0` 或更高版本，在插件设置中开启「朋友文章」，并在「管理 → 朋友文章」刷新订阅缓存。
@@ -63,21 +49,8 @@
 
 ### 🖼️ 图库
 - `图库页面标题` / `图库页面描述`
-- 图库默认读取当前页面的附件（媒体库上传后关联到该页面）
+- 图库读取当前页面的图片附件（媒体库上传后关联到该页面）
 - 附件仅取图片类型，标题与描述用于卡片信息
-- `图库数据（JSON）`（当页面附件为空时作为备用）
-  - 示例：
-    ```json
-    [
-      {
-        "name": "travel",
-        "displayName": "旅行",
-        "photos": [
-          { "url": "", "cover": "", "displayName": "标题", "description": "说明" }
-        ]
-      }
-    ]
-    ```
 
 ### ⚡ 瞬间
 - 启用 `Enhancement 1.14.0` 或更高版本，在「管理 → 独立页面」新建页面并选择「瞬间」模板。建议缩略名设为 `moments`，已有该模板的页面无需重建。通过「管理 → 瞬间」或前台会员中心发布。
@@ -85,26 +58,6 @@
 - 列表、标签计数、详情、微语和瞬间 RSS 仅展示公开数据。点击时间打开详情，复制链接和海报二维码指向同一条瞬间。页面勾选「允许被聚合」后才会显示 RSS 入口。
 - 点赞数存入插件表，浏览器 Cookie 记住最近 100 条点赞。更新插件后首次读取会自动补齐点赞字段和评论关联表，数据库账号需有建表和修改表结构的权限。
 - 独立页面允许评论时，可在列表展开评论或到详情页回复。评论由 Typecho 审核和管理，转为私密或删除瞬间不会删除已公开的原生评论。需要从全站最新评论、评论订阅等位置移除时，请同时在「管理 → 评论」处理。
-- 未启用插件时，侧边栏与瞬间页共用 `微语数据（JSON）` 作为只读备用数据。
-- 支持定位显示，可使用 `location`（推荐）或 `location_address` + `latitude` + `longitude`
-  - 示例：
-    ```json
-    [
-      {
-        "id": "m1",
-        "content": "<p>今天很棒</p>",
-        "time": "2025-01-01 12:00",
-        "tags": ["生活"],
-        "media": [{"type":"PHOTO","url":""}],
-        "status": "public",
-        "location": "上海市浦东新区世纪大道",
-        "location_address": "上海市浦东新区世纪大道",
-        "latitude": "31.2397",
-        "longitude": "121.4998",
-        "source": "web"
-      }
-    ]
-    ```
 
 ### 📺 追番
 - `追番页面标题`

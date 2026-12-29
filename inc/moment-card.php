@@ -126,5 +126,5 @@ $cardClass = $isDetail ? ($list ? 'moment-detail-list' : 'moment-detail') : ($li
       </div>
     </div>
   </div>
-  <script defer src="<?php $this->options->themeUrl('assets/dist/moment-poster.js'); ?>?v=<?php echo CLARITY_VERSION; ?>"></script>
+  <script defer src="<?php $this->options->themeUrl('assets/js/moment-poster.js'); ?>?v=<?php echo CLARITY_VERSION; ?>"></script>
 <?php endif; ?>

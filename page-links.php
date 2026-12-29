@@ -18,15 +18,12 @@ $logo = clarity_safe_url(clarity_site_logo($logoFallback), $logoFallback);
 $siteSubtitle = trim((string) clarity_opt('subtitle', $this->options->description));
 $groups = clarity_links_groups();
 
-$myInfoRaw = trim((string) clarity_opt('links_my_info', ''));
-$myInfo = $myInfoRaw !== '' ? json_decode($myInfoRaw, true) : [];
-if (!is_array($myInfo)) $myInfo = [];
-$myTitle = (string) ($myInfo['title'] ?? $this->options->title);
-$myUrl = clarity_safe_url((string) ($myInfo['url'] ?? $this->options->siteUrl), (string) $this->options->siteUrl);
-$myLogo = clarity_safe_url((string) ($myInfo['logo'] ?? $logo), '');
-$myDesc = (string) ($myInfo['description'] ?? $siteSubtitle);
-$myRss = clarity_safe_url((string) ($myInfo['rss'] ?? $this->options->feedUrl), '');
-$linksApply = trim((string) clarity_opt('links_apply', ''));
+$myTitle = (string) $this->options->title;
+$myUrl = clarity_safe_url((string) $this->options->siteUrl, (string) $this->options->siteUrl);
+$myLogo = clarity_safe_url($logo, '');
+$myDesc = $siteSubtitle;
+$myRss = clarity_safe_url((string) $this->options->feedUrl, '');
+$hasPageApplyContent = trim((string) ($this->text ?? '')) !== '';
 $enhancementEnabled = isset($this->options->plugins['activated']['Enhancement']);
 $enhancementTurnstileRequired = $enhancementEnabled && class_exists('Enhancement_Plugin') && Enhancement_Plugin::turnstileReady();
 $enhancementAction = $enhancementEnabled ? Helper::security()->getIndex('/action/enhancement-submit') : '';
@@ -185,8 +182,8 @@ if (is_array($groups)) {
       <div id="tab-apply" class="custom-tab-pane">
         <div class="link-tab">
           <div class="apply-content article">
-            <?php if ($linksApply !== ''): ?>
-              <?php echo $linksApply; ?>
+            <?php if ($hasPageApplyContent): ?>
+              <?php $this->content(); ?>
             <?php else: ?>
               <p>欢迎与我交换友链！请在评论区留下你的博客信息：</p>
               <ul>

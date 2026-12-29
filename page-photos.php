@@ -60,41 +60,6 @@ if (!empty($photos)) {
         'photoCount' => count($photos),
         'photos' => $photos
     ];
-} else {
-    $rawGroups = clarity_json_option('photos_data', []);
-    $groupIndex = 0;
-    if (is_array($rawGroups)) {
-        foreach ($rawGroups as $group) {
-            if (!is_array($group)) continue;
-            $name = trim((string) ($group['name'] ?? ''));
-            if ($name === '') {
-                $name = 'group-' . $groupIndex;
-            }
-            $displayName = $group['displayName'] ?? $group['title'] ?? $name;
-            $groupPhotos = $group['photos'] ?? [];
-            $normalized = [];
-            if (is_array($groupPhotos)) {
-                foreach ($groupPhotos as $photo) {
-                    if (!is_array($photo)) continue;
-                    $url = clarity_safe_url((string) ($photo['url'] ?? ''), '');
-                    if ($url === '') continue;
-                    $normalized[] = [
-                        'url' => $url,
-                        'cover' => clarity_safe_url((string) ($photo['cover'] ?? ''), ''),
-                        'displayName' => (string) ($photo['displayName'] ?? $photo['title'] ?? ''),
-                        'description' => (string) ($photo['description'] ?? '')
-                    ];
-                }
-            }
-            $groups[] = [
-                'name' => $name,
-                'displayName' => $displayName,
-                'photoCount' => count($normalized),
-                'photos' => $normalized
-            ];
-            $groupIndex++;
-        }
-    }
 }
 ?>
 

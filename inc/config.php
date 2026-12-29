@@ -245,21 +245,41 @@ function themeConfig($form)
     );
     $form->addInput($accentColor);
 
-    $logoFontCss = new \Typecho\Widget\Helper\Form\Element\Textarea(
+    $fontPresets = clarity_font_preset_options();
+
+    $logoFontPreset = new \Typecho\Widget\Helper\Form\Element\Select(
+        'clarity_logo_font_preset',
+        $fontPresets,
+        'default',
+        _t('Logo 字体'),
+        _t('选择预设字体，或选择「自定义字体地址」填写 .woff2 / .woff / .ttf / .otf 字体文件链接')
+    );
+    $form->addInput($logoFontPreset);
+
+    $logoFontCss = new \Typecho\Widget\Helper\Form\Element\Text(
         'clarity_logo_font_css',
         null,
         '',
-        _t('Logo 字体样式'),
-        _t('填写 @font-face 代码，font-family 请使用 "Logo Font"，留空则使用系统字体')
+        _t('Logo 自定义字体地址'),
+        _t('选择「自定义字体地址」时生效，支持 .woff2 / .woff / .ttf / .otf 链接或站内路径（例如 /usr/uploads/logo.woff2）；仍向下兼容旧版 @font-face 代码')
     );
     $form->addInput($logoFontCss);
 
-    $linksTitleFontCss = new \Typecho\Widget\Helper\Form\Element\Textarea(
+    $linksTitleFontPreset = new \Typecho\Widget\Helper\Form\Element\Select(
+        'clarity_links_title_font_preset',
+        $fontPresets,
+        'default',
+        _t('友链标题字体'),
+        _t('选择预设字体，或选择「自定义字体地址」填写 .woff2 / .woff / .ttf / .otf 字体文件链接')
+    );
+    $form->addInput($linksTitleFontPreset);
+
+    $linksTitleFontCss = new \Typecho\Widget\Helper\Form\Element\Text(
         'clarity_links_title_font_css',
         null,
         '',
-        _t('友链标题字体样式'),
-        _t('填写 @font-face 代码，font-family 请使用 "Links Title Font"，留空则使用系统字体')
+        _t('友链标题自定义字体地址'),
+        _t('选择「自定义字体地址」时生效，支持 .woff2 / .woff / .ttf / .otf 链接或站内路径（例如 /usr/uploads/links.woff2）；仍向下兼容旧版 @font-face 代码')
     );
     $form->addInput($linksTitleFontCss);
 
@@ -594,15 +614,6 @@ function themeConfig($form)
     );
     $form->addInput($momentsWidgetNoText);
 
-    $momentsData = new \Typecho\Widget\Helper\Form\Element\Textarea(
-        'clarity_moments_data',
-        null,
-        '',
-        _t('微语数据（JSON）'),
-        _t('示例：[{"content":"今天很棒","time":"2025-01-01 12:00","tags":["生活"]}]（Enhancement 插件未启用时使用）')
-    );
-    $form->addInput($momentsData);
-
     $momentsTitle = new \Typecho\Widget\Helper\Form\Element\Text(
         'clarity_moments_title',
         null,
@@ -659,32 +670,6 @@ function themeConfig($form)
         _t('随机友链')
     );
     $form->addInput($linksRandom);
-
-    $linksMyInfo = new \Typecho\Widget\Helper\Form\Element\Textarea(
-        'clarity_links_my_info',
-        null,
-        '',
-        _t('我的博客信息（JSON）'),
-        _t('示例：{"title":"我的博客","url":"https://example.com","logo":"","description":"一句话","rss":"/feed"}')
-    );
-    $form->addInput($linksMyInfo);
-
-    $linksApply = new \Typecho\Widget\Helper\Form\Element\Textarea(
-        'clarity_links_apply',
-        null,
-        '',
-        _t('申请友链说明（HTML）')
-    );
-    $form->addInput($linksApply);
-
-    $linksData = new \Typecho\Widget\Helper\Form\Element\Textarea(
-        'clarity_links_data',
-        null,
-        '',
-        _t('友链数据（JSON，Enhancement 插件未启用时使用）'),
-        _t('示例：[{"title":"友链","description":"","links":[{"name":"站点","url":"https://","logo":"","desc":""}]}]')
-    );
-    $form->addInput($linksData);
 
     $friendsTitle = new \Typecho\Widget\Helper\Form\Element\Text(
         'clarity_friends_title',
@@ -757,15 +742,6 @@ function themeConfig($form)
         _t('图库页面描述')
     );
     $form->addInput($photosDesc);
-
-    $photosData = new \Typecho\Widget\Helper\Form\Element\Textarea(
-        'clarity_photos_data',
-        null,
-        '',
-        _t('图库数据（JSON，页面附件为空时使用）'),
-        _t('示例：[{"name":"travel","displayName":"旅行","photos":[{"url":"","cover":"","displayName":"","description":""}]}]')
-    );
-    $form->addInput($photosData);
 
     $bangumisTitle = new \Typecho\Widget\Helper\Form\Element\Text(
         'clarity_bangumis_title',
@@ -1204,7 +1180,9 @@ function clarity_theme_config_admin_assets(): string
             'clarity_emoji_tail',
             'clarity_primary_color',
             'clarity_accent_color',
+            'clarity_logo_font_preset',
             'clarity_logo_font_css',
+            'clarity_links_title_font_preset',
             'clarity_links_title_font_css',
             'clarity_page_transition',
             'clarity_theme_mode',
@@ -1262,9 +1240,6 @@ function clarity_theme_config_admin_assets(): string
             'clarity_switch_tag_layout',
             'clarity_links_title',
             'clarity_links_random',
-            'clarity_links_my_info',
-            'clarity_links_apply',
-            'clarity_links_data',
             'clarity_friends_title',
             'clarity_friends_template',
             'clarity_friends_page_size',
@@ -1274,8 +1249,6 @@ function clarity_theme_config_admin_assets(): string
             'clarity_friends_enable_stats',
             'clarity_photos_title',
             'clarity_photos_desc',
-            'clarity_photos_data',
-            'clarity_moments_data',
             'clarity_moments_title',
             'clarity_moments_template',
             'clarity_moment_title',
@@ -1345,6 +1318,7 @@ function clarity_theme_config_admin_assets(): string
 .clarity-config-tabs__tab:hover{background:#e2e8f0;color:#0f172a;}
 .clarity-config-tabs__tab.is-active{background:#3b82f6;color:#fff;border-color:#2563eb;box-shadow:0 2px 6px rgba(59,130,246,.28);}
 .clarity-config-tabs__section.is-hidden{display:none!important;}
+.clarity-font-field-hidden{display:none!important;}
 .clarity-config-tabs__section[data-clarity-static="1"]{display:block;}
 .clarity-config-tabs-ready .typecho-option input[type="text"],
 .clarity-config-tabs-ready .typecho-option textarea,
@@ -1591,6 +1565,31 @@ HTML;
     setActive(activeTab);
   }
 
+  function initFontToggles(scope) {
+    var pairs = [
+      ["clarity_logo_font_preset", "clarity_logo_font_css"],
+      ["clarity_links_title_font_preset", "clarity_links_title_font_css"]
+    ];
+    pairs.forEach(function(pair) {
+      var select = scope.querySelector("select[name=\"" + pair[0] + "\"]");
+      var input = scope.querySelector("input[name=\"" + pair[1] + "\"],textarea[name=\"" + pair[1] + "\"]");
+      if (!select || !input) {
+        return;
+      }
+      var row = input.closest(".typecho-option");
+      if (!row) {
+        return;
+      }
+      function sync() {
+        var val = select.value || "default";
+        var hasLegacy = val === "default" && (input.value || "").trim() !== "";
+        row.classList.toggle("clarity-font-field-hidden", val !== "custom" && !hasLegacy);
+      }
+      select.addEventListener("change", sync);
+      sync();
+    });
+  }
+
   function init() {
     var form = document.querySelector("form[action*=\"themes-edit\"]");
     if (!form || form.dataset.clarityAdminReady === "1") {
@@ -1600,6 +1599,7 @@ HTML;
     var scope = form.closest(".typecho-page-main") || form.parentNode || form;
     initActions(scope, form);
     initTabs(scope, form);
+    initFontToggles(scope);
   }
 
   if (document.readyState === "loading") {

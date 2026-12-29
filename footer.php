@@ -105,6 +105,12 @@ if (isset($_COOKIE['__typecho_notice_type']) && $_COOKIE['__typecho_notice_type'
                   <span class="nav-text">主题 Clarity <?php echo htmlspecialchars(CLARITY_VERSION, ENT_QUOTES, 'UTF-8'); ?></span>
                 </a>
               </li>
+              <li>
+                <a href="https://www.imsun.org" target="_blank" rel="noopener noreferrer">
+                  <span class="icon-[ph--globe-bold]"></span>
+                  <span class="nav-text">老孙博客</span>
+                </a>
+              </li>
               <?php if ($beian !== ''): ?>
                 <li>
                   <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">

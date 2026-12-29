@@ -333,7 +333,7 @@ $isTocPage = (bool) clarity_get('isTocPage', false);
                   </div>
                 </div>
               </div>
-              <script async src="<?php $this->options->themeUrl('assets/dist/weather.js'); ?>?v=<?php echo CLARITY_VERSION; ?>"></script>
+              <script async src="<?php $this->options->themeUrl('assets/js/weather.js'); ?>?v=<?php echo CLARITY_VERSION; ?>"></script>
             </section>
           <?php endif; ?>
           <?php break; ?>

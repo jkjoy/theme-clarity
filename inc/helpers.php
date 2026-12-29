@@ -163,6 +163,138 @@ function clarity_sanitize_inline_css(string $css): string
     return (string) preg_replace('#<\s*/\s*style\b[^>]*>#i', '', $css);
 }
 
+function clarity_font_presets(): array
+{
+    return [
+        'default' => [
+            'label' => _t('系统默认字体'),
+            'stack' => '',
+            'stylesheet' => '',
+        ],
+        'kuaikanshijieti' => [
+            'label' => _t('快看世界体（主题内置）'),
+            'stack' => '"快看世界体", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif',
+            'stylesheet' => '',
+        ],
+        'jetbrains-mono' => [
+            'label' => _t('JetBrains Mono（主题内置）'),
+            'stack' => '"JetBrains Mono", ui-monospace, "Cascadia Code", "Consolas", "PingFang SC", "Microsoft YaHei", monospace',
+            'stylesheet' => '',
+        ],
+        'serif' => [
+            'label' => _t('衬线宋体（系统字体）'),
+            'stack' => '"Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", Georgia, serif',
+            'stylesheet' => '',
+        ],
+        'lxgw-wenkai' => [
+            'label' => _t('霞鹜文楷（CDN 分片加载）'),
+            'stack' => '"LXGW WenKai", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif',
+            'stylesheet' => 'https://chinese-fonts-cdn.netlify.app/packages/lxgwwenkai/dist/LXGWWenKai-Regular/result.css',
+        ],
+        'smiley-sans' => [
+            'label' => _t('得意黑（CDN 分片加载）'),
+            'stack' => '"Smiley Sans Oblique", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif',
+            'stylesheet' => 'https://chinese-fonts-cdn.netlify.app/packages/dyh/dist/SmileySans-Oblique/result.css',
+        ],
+        'custom' => [
+            'label' => _t('自定义字体地址'),
+            'stack' => '',
+            'stylesheet' => '',
+        ],
+    ];
+}
+
+function clarity_font_preset_options(): array
+{
+    $options = [];
+    foreach (clarity_font_presets() as $key => $meta) {
+        $options[$key] = $meta['label'];
+    }
+    return $options;
+}
+
+function clarity_font_format_from_url(string $url): string
+{
+    $path = parse_url($url, PHP_URL_PATH);
+    if (!is_string($path) || $path === '') {
+        return '';
+    }
+    $ext = strtolower((string) pathinfo($path, PATHINFO_EXTENSION));
+    switch ($ext) {
+        case 'woff2':
+            return 'woff2';
+        case 'woff':
+            return 'woff';
+        case 'ttf':
+            return 'truetype';
+        case 'otf':
+            return 'opentype';
+        case 'eot':
+            return 'embedded-opentype';
+        default:
+            return '';
+    }
+}
+
+function clarity_resolve_slot_font(string $presetKey, string $customKey, string $fontFamily, array $cssVars): array
+{
+    $presets = clarity_font_presets();
+    $preset = trim((string) clarity_opt($presetKey, 'default'));
+    $rawCustom = trim((string) clarity_opt($customKey, ''));
+
+    if (!isset($presets[$preset])) {
+        $preset = 'default';
+    }
+
+    $useCustom = ($preset === 'custom') || ($preset === 'default' && $rawCustom !== '');
+    if ($useCustom) {
+        if ($rawCustom === '') {
+            return ['stylesheet' => '', 'css' => ''];
+        }
+        // Backward compatibility with legacy raw @font-face CSS blocks
+        if (stripos($rawCustom, '@font-face') !== false || strpos($rawCustom, '{') !== false) {
+            return [
+                'stylesheet' => '',
+                'css' => clarity_sanitize_inline_css($rawCustom),
+            ];
+        }
+
+        $safeUrl = clarity_safe_url($rawCustom, '');
+        if ($safeUrl === '' || stripos($safeUrl, 'mailto:') === 0) {
+            return ['stylesheet' => '', 'css' => ''];
+        }
+
+        $cssUrl = str_replace(['\\', '"', "'", "\r", "\n"], ['%5C', '%22', '%27', '', ''], $safeUrl);
+        $format = clarity_font_format_from_url($safeUrl);
+        $formatClause = $format !== '' ? ' format("' . $format . '")' : '';
+        $safeFamily = str_replace(['\\', '"'], '', $fontFamily);
+
+        return [
+            'stylesheet' => '',
+            'css' => '@font-face{font-family:"' . $safeFamily . '";src:url("' . $cssUrl . '")' . $formatClause . ';font-display:swap;}',
+        ];
+    }
+
+    if ($preset === 'default') {
+        return ['stylesheet' => '', 'css' => ''];
+    }
+
+    $meta = $presets[$preset];
+    $stack = (string) ($meta['stack'] ?? '');
+    $stylesheet = (string) ($meta['stylesheet'] ?? '');
+    $declarations = [];
+    if ($stack !== '') {
+        foreach ($cssVars as $varName) {
+            $declarations[] = $varName . ':' . $stack . ';';
+        }
+    }
+
+    return [
+        'stylesheet' => $stylesheet,
+        'css' => !empty($declarations) ? ':root{' . implode('', $declarations) . '}' : '',
+    ];
+}
+
 function clarity_sanitize_rich_html(string $html): string
 {
     if (trim($html) === '') {
@@ -675,7 +807,7 @@ function clarity_links_groups(): array
         return array_values($groups);
     }
 
-    return clarity_json_option('links_data', []);
+    return [];
 }
 
 function clarity_site_logo(string $fallback = ''): string

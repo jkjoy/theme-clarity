@@ -1,10 +1,10 @@
 # Clarity（Typecho）详细使用教程与后台设置完全指南
 
-> 适用主题版本：**Clarity v1.6.0**  
+> 适用主题版本：**Clarity v1.6.1**  
 > 适用程序：**Typecho 1.2.1+**（兼容 Typecho 1.3）  
 > 后台入口：`Typecho 后台 → 外观 → 设置外观`
 
-本文档涵盖 Clarity 主题的**环境与插件依赖、安装步骤、13 个独立页面模板、后台全部 9 个标签页下的 107 个设置项与 3 个工具面板、14 个文章自定义字段**以及常见问题排查。每个设置项均标明了**控件类型、默认值、详细用法与依赖条件**。
+本文档涵盖 Clarity 主题的**环境与插件依赖、安装步骤、13 个独立页面模板、后台全部 9 个标签页下的 104 个设置项与 3 个工具面板、14 个文章自定义字段**以及常见问题排查。每个设置项均标明了**控件类型、默认值、详细用法与依赖条件**。
 
 ---
 
@@ -14,11 +14,11 @@
 - [2. 快速安装与初始化](#2-快速安装与初始化)
 - [3. 独立页面模板一览](#3-独立页面模板一览)
 - [4. 后台主题设置项详解](#4-后台主题设置项详解)
-  - [4.1 基础（10 项）](#41-基础10-项)
+  - [4.1 基础（12 项）](#41-基础12-项)
   - [4.2 导航（4 项）](#42-导航4-项)
   - [4.3 侧栏（18 项）](#43-侧栏18-项)
   - [4.4 文章（20 项）](#44-文章20-项)
-  - [4.5 页面（39 项）](#45-页面39-项)
+  - [4.5 页面（34 项）](#45-页面34-项)
   - [4.6 页脚（12 项）](#46-页脚12-项)
   - [4.7 评论（1 项）](#47-评论1-项)
   - [4.8 高级（3 项）](#48-高级3-项)
@@ -88,10 +88,10 @@
 | `page-archives.php` | 文章归档 | `archives` | 显示 | 无额外依赖；读取建站时间/站长生日计算年份年龄 |
 | `page-categories.php` | 分类 | `categories` | 显示 | 无额外依赖；展示全站分类列表与文章数 |
 | `page-tags.php` | 标签云 | `tags` | 显示 | 无额外依赖；展示全站标签云 |
-| `page-links.php` | 友链 | `links` | 隐藏 | 启用 `Enhancement`（已内置友链功能）后自动读取插件友链表并支持前台在线申请（及 Turnstile 验证），未启用时降级读取 `clarity_links_data` JSON |
+| `page-links.php` | 友链 | `links` | 隐藏 | 启用 `Enhancement`（已内置友链功能）后自动读取插件友链表并支持前台在线申请（及 Turnstile 验证）；「申请友链」说明可直接在友链独立页面正文中编辑 |
 | `page-friends.php` | 朋友文章 | `friends` | 显示 | **强依赖 `Enhancement ≥ 1.6.0`** 且在插件设置开启「朋友文章」，并在 `管理 → 朋友文章` 刷新过订阅缓存 |
-| `page-moments.php` | 瞬间 | `moments` | 显示 | 推荐 **`Enhancement ≥ 1.14.0`**（支持公开瞬间、标签筛选、点赞、详情页、RSS 与原生评论）；未启用时只读降级为 `clarity_moments_data` JSON |
-| `page-photos.php` | 图库 | `photos` | 显示 | 优先读取当前独立页面上传并关联的图片附件；无附件时降级读取 `clarity_photos_data` JSON |
+| `page-moments.php` | 瞬间 | `moments` | 显示 | 依赖 **`Enhancement ≥ 1.14.0`**（支持公开瞬间、标签筛选、点赞、详情页、RSS 与原生评论） |
+| `page-photos.php` | 图库 | `photos` | 显示 | 读取当前独立页面上传并关联的图片附件 |
 | `page-bangumis.php` | 追番 | `bangumis` | 显示 | 依赖后台填写「B 站 UID」+ 服务器可访问 B 站 API + `usr/cache` 可写 + B 站账号追番列表设为公开 |
 | `page-steam.php` | Steam | `steam` | 显示 | 依赖后台填写「Steam ID / 主页链接」与「Steam Web API Key」+ 服务器可访问 Steam Web API（支持可选反代）+ `usr/cache` 可写 + Steam 隐私设置公开「游戏详情」 |
 | `page-user.php` | 会员中心 | `user` | 隐藏 | 无外部插件强依赖；可设为「隐藏」不出现在自动导航，配合「导航 → 用户登录入口」自动对接；默认提供个人概览、我的文章、前台写作与账号设置 |
@@ -107,7 +107,7 @@
 
 ---
 
-### 4.1 基础（10 项）
+### 4.1 基础（12 项）
 
 控制站点品牌形象、全局主题色、自定义字体与视觉动效。
 
@@ -123,7 +123,7 @@
 
 #### 3. 副标题（`clarity_subtitle`）
 - **类型 / 默认值**：单行文本 / `Just another Typecho site`
-- **详细说明**：显示在侧边栏站点标题下方的一句话介绍；留空时会回退读取 Typecho `站点描述`。同时作为友链页「我的博客信息」未自定义描述时的默认值。
+- **详细说明**：显示在侧边栏站点标题下方的一句话介绍；留空时会回退读取 Typecho `站点描述`。同时作为友链页「我的博客信息」的站点描述。
 - **依赖与联动**：依赖勾选「显示站点标题」才会在品牌头部可见。
 
 #### 4. Emoji 尾巴（`clarity_emoji_tail`）
@@ -141,22 +141,19 @@
 - **详细说明**：覆盖 CSS 变量 `--c-accent`，与主配色组合用于渐变边框、渐变按钮、卡片顶部流光装饰线与次要悬停高亮。
 - **依赖与联动**：无外部依赖，非法值自动回退 `#60a5fa`。
 
-#### 7. Logo 字体样式（`clarity_logo_font_css`）
-- **类型 / 默认值**：多行文本 / 空
-- **详细说明**：自定义品牌站点标题字体。填写完整的 `@font-face` CSS 代码，且 `font-family` 必须命名为 `"Logo Font"`；留空则使用系统默认字体。
-  ```css
-  @font-face {
-    font-family: "Logo Font";
-    src: url("https://example.com/fonts/logo.woff2") format("woff2");
-    font-display: swap;
-  }
-  ```
-- **依赖与联动**：依赖外部或站内字体文件 URL 可访问（跨域字体需配置 `Access-Control-Allow-Origin` 响应头）。主题自动过滤 `</style>` 标签防止注入。
+#### 7. Logo 字体（`clarity_logo_font_preset`）与 Logo 自定义字体地址（`clarity_logo_font_css`）
+- **类型 / 默认值**：下拉选择（默认 `default` 系统默认字体）+ 单行文本（默认空）
+- **详细说明**：自定义品牌站点标题字体。下拉可选：
+  - `系统默认字体`（不额外加载）
+  - `快看世界体（主题内置）` / `JetBrains Mono（主题内置）` / `衬线宋体（系统字体）`（零新增网络体积）
+  - `霞鹜文楷（CDN 分片加载）` / `得意黑（CDN 分片加载）`（按需分片加载）
+  - `自定义字体地址`：选中后自动显示地址输入框，直接填写 `.woff2` / `.woff` / `.ttf` / `.otf` 字体文件 URL 或站内路径（例如 `/usr/uploads/logo.woff2`），主题自动生成 `@font-face` 规则并识别格式；同时向下兼容老版本直接粘贴的 `@font-face` CSS 代码。
+- **依赖与联动**：自定义外链字体需确保目标服务器允许跨域访问（`Access-Control-Allow-Origin`）。
 
-#### 8. 友链标题字体样式（`clarity_links_title_font_css`）
-- **类型 / 默认值**：多行文本 / 空
-- **详细说明**：自定义友链页分组标题的专属字体，填写 `@font-face` 代码且 `font-family` 必须为 `"Links Title Font"`；留空使用系统字体。
-- **依赖与联动**：仅作用于友链页面（`page-links.php`）；字体 URL 跨域要求同上。
+#### 8. 友链标题字体（`clarity_links_title_font_preset`）与友链标题自定义字体地址（`clarity_links_title_font_css`）
+- **类型 / 默认值**：下拉选择（默认 `default` 系统默认字体）+ 单行文本（默认空）
+- **详细说明**：自定义友链页分组大标题字体，预设选项与自定义字体文件地址用法同「Logo 字体」，同样向下兼容旧版 `@font-face` 代码。
+- **依赖与联动**：仅作用于友链页面（`page-links.php`）；若与 Logo 字体选择同一 CDN 预设，主题会自动去重避免重复加载样式表。
 
 #### 9. 页面切换动画（`clarity_page_transition`）
 - **类型 / 默认值**：下拉选择 / `fade-scale`（可选：`fade-scale` 淡入淡出 + 缩放、`sweep` 黑幕扫光、`none` 无动画）
@@ -166,7 +163,7 @@
 #### 10. 默认主题模式（`clarity_theme_mode`）
 - **类型 / 默认值**：单选按钮 / `light`（可选：`light` 浅色、`dark` 深色、`system` 跟随系统）
 - **详细说明**：决定**首次访问**（浏览器 `localStorage.theme` 尚未记录偏好）时的默认亮暗模式。访客在左侧边栏底部手动点击切换浅色/跟随系统/深色后，将以访客本地偏好为准。
-- **依赖与联动**：深浅色切换按钮依赖主题内置 Alpine.js（`assets/dist/main.js`）；支持 View Transitions API 时会附带圆形扩散过渡效果。
+- **依赖与联动**：深浅色切换按钮依赖主题内置 Alpine.js（`assets/js/main.js`）；支持 View Transitions API 时会附带圆形扩散过渡效果。
 
 ---
 
@@ -215,7 +212,7 @@
 #### 3. 菜单激活指示器（`clarity_nav_active_indicator`）
 - **类型 / 默认值**：复选框 / 默认勾选（`1`）
 - **详细说明**：自动比对当前页面路径与导航菜单链接，为匹配的菜单项添加高亮激活状态，并自动展开所属二级子菜单。
-- **依赖与联动**：依赖 `assets/dist/main.js` 前端脚本执行路径匹配。
+- **依赖与联动**：依赖 `assets/js/main.js` 前端脚本执行路径匹配。
 
 #### 4. 用户登录入口（`clarity_user_auth`）
 - **类型 / 默认值**：复选框 / 默认不勾选
@@ -246,7 +243,7 @@
   - `stats`：博客统计（文章总数、运营时长、最近更新时间），依赖「页脚 → 建站时间」；
   - `tech-info`：技术与版权信息（Typecho、Clarity 主题版本、许可协议），依赖「页脚 → 许可协议名称/链接」；
   - `weather`：访客本地实时天气，依赖下方「心知天气 API Key」；
-  - `moments`：最新微语/瞬间卡片，依赖 `Enhancement` 插件瞬间表或「页面 → 微语数据（JSON）」；
+  - `moments`：最新微语/瞬间卡片，依赖 `Enhancement` 插件瞬间表；
   - `community`：社区群组卡片，依赖下方社区群组 4 项配置；
   - `sponsor`：赞助商/云计算支持卡片，依赖下方赞助 5 项配置；
   - `custom`：自定义 HTML 卡片，依赖下方自定义组件 2 项配置。
@@ -311,7 +308,7 @@
 | 微语显示条数 | `clarity_moments_widget_count` | 文本 / `3` | 侧栏展示最近公开微语的条数 |
 | 微语无文字文案 | `clarity_moments_widget_no_text` | 文本 / 空 | 当某条瞬间只有图片/媒体没有文字时显示的占位文案 |
 
-- **数据依赖**：启用 `Enhancement` 插件时自动读取数据库 `table.moments` 的公开记录；未启用时回退读取「页面 → 微语数据（JSON）」。
+- **数据依赖**：启用 `Enhancement` 插件时自动读取数据库 `table.moments` 的公开记录。
 
 ---
 
@@ -376,7 +373,7 @@
 #### 14. 图片 alt 文本显示（`clarity_img_alt`）
 - **类型 / 默认值**：复选框 / 默认勾选（`1`）
 - **详细说明**：自动读取文章正文内 `<img>` 标签的 `alt` 属性文字，将其渲染为图片下方居中的 `<figcaption>` 图注说明（自动跳过图库组件与无 `alt` 的图片）。
-- **依赖与联动**：依赖 `assets/dist/main.js` 前端增强脚本；Markdown 写法如 `![这里会显示为图注](https://...)`。
+- **依赖与联动**：依赖 `assets/js/main.js` 前端增强脚本；Markdown 写法如 `![这里会显示为图注](https://...)`。
 
 #### 15. 文章目录（`clarity_enable_post_toc`）
 - **类型 / 默认值**：复选框 / 默认勾选（`1`）
@@ -397,13 +394,13 @@
 
 #### 18. 关闭 FancyBox 灯箱（`clarity_enable_fancybox`）
 - **类型 / 默认值**：复选框 / 默认不勾选
-- **详细说明**：主题**默认启用**内置 FancyBox 图片点击放大灯箱（按需懒加载 `assets/dist/fancybox.*.js`，覆盖文章正文、瞬间图片、评论图片、图库等）。**注意：勾选此项代表「关闭」内置灯箱**（适合你安装了其他第三方灯箱插件避免冲突时使用）。
+- **详细说明**：主题**默认启用**内置 FancyBox 图片点击放大灯箱（按需懒加载 `assets/js/fancybox.js`，覆盖文章正文、瞬间图片、评论图片、图库等）。**注意：勾选此项代表「关闭」内置灯箱**（适合你安装了其他第三方灯箱插件避免冲突时使用）。
 - **依赖与联动**：使用主题本地打包的 FancyBox 资源，无需外部 CDN。
 
 #### 19. 分页跳转（`clarity_enable_page_jump`）
 - **类型 / 默认值**：复选框 / 默认不勾选
 - **详细说明**：在文章列表底部的分页器旁增加「输入页码 → 跳转」输入框，适合文章数量较多、总页数大的站点。
-- **依赖与联动**：依赖 `assets/dist/main.js` 中的 `jumpToPage` 脚本。
+- **依赖与联动**：依赖 `assets/js/main.js` 中的 `jumpToPage` 脚本。
 
 #### 20. 网页标题分隔符（`clarity_title_type`）
 - **类型 / 默认值**：单选按钮 / `vertical`（可选：`vertical` 竖线 `页面 | 网站`、`across` 横线 `页面 - 网站`）
@@ -412,7 +409,7 @@
 
 ---
 
-### 4.5 页面（39 项）
+### 4.5 页面（34 项）
 
 集中配置分类页、标签页、友链页、朋友文章页、图库页、瞬间页、追番页、Steam 页、会员中心与归档页。
 
@@ -423,32 +420,14 @@
 | 分类页布局切换 | `clarity_switch_category_layout` | 复选框 / 默认不勾选 | 勾选后分类文章列表页（`category.php`）切换为新版卡片/信息布局 |
 | 标签页布局切换 | `clarity_switch_tag_layout` | 复选框 / 默认不勾选 | 勾选后标签文章列表页（`tag.php`）切换为新版布局 |
 
-#### B. 友链页面（5 项，作用于 `page-links.php`）
+#### B. 友链页面（2 项，作用于 `page-links.php`）
 
 | 设置项 | 键名 | 类型 / 默认值 | 详细说明 | 依赖与联动 |
 | --- | --- | --- | --- | --- |
 | 友链页面标题 | `clarity_links_title` | 文本 / `友链` | 友链页的网页标题与移动端头部标题 | 需创建 `page-links.php` 独立页面 |
-| 随机友链 | `clarity_links_random` | 复选框 / 默认勾选（`1`） | 在友链页启用「随机穿梭」按钮（含 5 秒倒计时弹窗自动跳转任意友链） | 依赖 `assets/dist/main.js` 内置穿梭弹窗组件 `openShuttle` |
-| 我的博客信息（JSON） | `clarity_links_my_info` | 多行文本 / 空 | 在友链页底部「我的博客信息」Tab 展示卡片及一键复制项。留空自动使用站点名称、网址、Logo、副标题与 RSS 地址 | JSON 字段：`title`、`url`、`logo`、`description`、`rss` |
-| 申请友链说明（HTML） | `clarity_links_apply` | 多行文本 / 空 | 显示在友链页「申请友链」Tab 上方的交换规则说明，支持 HTML；留空显示内置默认文案 | 若启用 `Enhancement`，规则下方会自动附带在线提交表单（自动兼容插件的 Turnstile 人机验证） |
-| 友链数据（JSON） | `clarity_links_data` | 多行文本 / 空 | **备用友链数据源**，仅在未启用 `Enhancement` 插件时读取 | 启用 `Enhancement` 后，主题自动从插件内置的 `table.links` 读取已审核记录（`state=1`）并按 `sort` 字段分组（无需另装独立 Links 插件） |
+| 随机友链 | `clarity_links_random` | 复选框 / 默认勾选（`1`） | 在友链页启用「随机穿梭」按钮（含 5 秒倒计时弹窗自动跳转任意友链） | 依赖 `assets/js/main.js` 内置穿梭弹窗组件 `openShuttle` |
 
-- **我的博客信息 JSON 示例**：
-  ```json
-  {"title":"我的博客","url":"https://example.com","logo":"https://example.com/logo.png","description":"记录与分享","rss":"https://example.com/feed"}
-  ```
-- **友链数据 JSON 示例（无插件备用）**：
-  ```json
-  [
-    {
-      "title": "友链",
-      "description": "一些常联系的朋友",
-      "links": [
-        { "name": "示例站点", "url": "https://example.com", "logo": "https://example.com/avatar.png", "desc": "站点简介" }
-      ]
-    }
-  ]
-  ```
+- 友链列表由 `Enhancement` 插件内置的 `table.links` 读取已审核记录（`state=1`）并按 `sort` 字段分组；底部「我的博客信息」自动读取站点名称、网址、Logo、副标题与 RSS 地址；「申请友链」说明优先读取当前友链独立页面的正文内容（留空显示默认文案）。
 
 #### C. 朋友文章页面（7 项，作用于 `page-friends.php`）
 
@@ -461,37 +440,22 @@
 | 朋友文章每次加载条数 | `clarity_friends_page_size` | 文本（整数） / `30` | 首屏及每次点击「加载更多」拉取的文章条数，有效范围 `1–100` | 需填整数；上限受 `Enhancement_FriendPostsHelper::getPosts()` 限制（100） |
 | 朋友文章横幅描述（列表模式） | `clarity_friends_banner_desc` | 文本 / `发现更多有趣的博主。` | 列表模式顶部 Banner 左下角描述文字 | 仅当模板样式为 `list` 时生效 |
 | 朋友文章横幅背景图 URL（列表模式） | `clarity_friends_banner_image` | 文本 / 空 | 列表模式顶部 Banner 背景图，留空使用主配色纯色背景 | 仅当模板样式为 `list` 时生效 |
-| 朋友文章随机阅读（列表模式） | `clarity_friends_enable_random` | 下拉选择 / `1`（显示） | 在列表模式顶部展示「随机阅读」文章条，点击右侧刷新图标可从当前已加载文章中随机切换一篇 | 仅当模板样式为 `list` 且存在文章时生效，依赖 `assets/dist/friends.js` |
+| 朋友文章随机阅读（列表模式） | `clarity_friends_enable_random` | 下拉选择 / `1`（显示） | 在列表模式顶部展示「随机阅读」文章条，点击右侧刷新图标可从当前已加载文章中随机切换一篇 | 仅当模板样式为 `list` 且存在文章时生效，依赖 `assets/js/friends.js` |
 | 朋友文章概览统计框 | `clarity_friends_enable_stats` | 下拉选择 / `0`（隐藏） | 开启后在页头/横幅下方展示三列统计框：**友链数、收录文章数、上次抓取时间**（卡片/列表模式均生效） | 统计数据来自 `Enhancement_FriendPostsHelper::status()` 与 `friendPosts()` |
 
-#### D. 图库页面（3 项，作用于 `page-photos.php`）
+#### D. 图库页面（2 项，作用于 `page-photos.php`）
 
 | 设置项 | 键名 | 类型 / 默认值 | 详细说明 | 依赖与联动 |
 | --- | --- | --- | --- | --- |
 | 图库页面标题 | `clarity_photos_title` | 文本 / `图库` | 图库页顶部标题与网页标题 | 需创建 `page-photos.php` 独立页面 |
-| 图库页面描述 | `clarity_photos_desc` | 文本 / `记录生活中的美好瞬间` | 标题下方副描述 | 同上 |
-| 图库数据（JSON） | `clarity_photos_data` | 多行文本 / 空 | **备用图库数据源**。图库页优先读取直接上传并关联到该独立页面的图片附件；仅当页面无附件时才使用本 JSON | 支持分组标签切换、瀑布流懒加载与点击 FancyBox 预览（`assets/dist/main.js` 内置 Preact 组件） |
+| 图库页面描述 | `clarity_photos_desc` | 文本 / `记录生活中的美好瞬间` | 标题下方副描述 | 同上；图片直接读取上传并关联到该页面的图片附件，支持瀑布流懒加载与 FancyBox 预览 |
 
-- **图库数据 JSON 示例**：
-  ```json
-  [
-    {
-      "name": "travel",
-      "displayName": "旅行",
-      "photos": [
-        { "url": "https://example.com/p1.jpg", "cover": "https://example.com/p1-thumb.jpg", "displayName": "海边日落", "description": "拍摄于夏末" }
-      ]
-    }
-  ]
-  ```
+#### E. 瞬间页面（7 项，作用于 `page-moments.php`）
 
-#### E. 瞬间页面（8 项，作用于 `page-moments.php`）
-
-> **推荐依赖**：启用 **`Enhancement ≥ 1.14.0`** 后支持后台与前台发布瞬间、公开/私密过滤、点赞（写入插件表 + Cookie 记住最近 100 条）、单条详情页、带二维码的分享海报、独立评论以及瞬间 RSS（需在独立页面编辑页勾选「允许被聚合」）。未启用插件时自动降级读取 `clarity_moments_data` JSON（只读模式，无点赞/评论）。
+> **核心依赖**：启用 **`Enhancement ≥ 1.14.0`** 后支持后台与前台发布瞬间、公开/私密过滤、点赞（写入插件表 + Cookie 记住最近 100 条）、单条详情页、带二维码的分享海报、独立评论以及瞬间 RSS（需在独立页面编辑页勾选「允许被聚合」）。
 
 | 设置项 | 键名 | 类型 / 默认值 | 详细说明 | 依赖与联动 |
 | --- | --- | --- | --- | --- |
-| 微语数据（JSON） | `clarity_moments_data` | 多行文本 / 空 | 未启用 `Enhancement` 插件时的只读备用数据，同时供侧栏 `moments` 组件与 `page-moments.php` 使用 | 字段支持：`id`、`content`、`time`、`tags`、`media`（`PHOTO`/`VIDEO`/`AUDIO`）、`status`（仅展示 `public`）、`location` / `location_address`、`latitude`、`longitude`、`source` |
 | 瞬间页面标题 | `clarity_moments_title` | 文本 / `瞬间` | 瞬间列表页标题与网页 `<title>` | 需创建 `page-moments.php` 独立页面 |
 | 瞬间模板样式 | `clarity_moments_template` | 下拉选择 / `card` | 可选：`card`（卡片模式）、`list`（带横幅的列表模式） | 参照原版 Halo Clarity 双模式设计 |
 | 瞬间详情标题 | `clarity_moment_title` | 文本 / `瞬间详情` | 点击某条瞬间时间进入单条详情视图时的 `<title>` | 依赖 `page-moments.php`（URL 参数 `?moment=ID`） |
@@ -516,7 +480,7 @@
 | Steam ID / 主页链接 | `clarity_steam_id` | 文本 / 空 | 支持 17 位 SteamID64、自定义个性域名（Vanity URL）或完整 Steam 主页链接（`/profiles/...` 或 `/id/...`） | 填写个性域名时会自动通过 `ResolveVanityURL` 解析为 SteamID64 |
 | Steam Web API Key | `clarity_steam_api_key` | 文本 / 空 | 在 `steamcommunity.com/dev/apikey` 申请的密钥，**仅在服务器端请求 Steam API，不会下发到浏览器** | 需将 Steam 隐私设置中的「游戏详情」设为公开，并取消勾选隐藏总游戏时间 |
 | Steam 缓存时间（分钟） | `clarity_steam_cache_minutes` | 文本（整数） / `60` | 本地 JSON 缓存有效期（默认 60 分钟，有效范围 `1–10080` 分钟） | 缓存文件位于 `usr/cache/clarity-steam-<hash>.json`；请求失败时自动回退旧缓存 |
-| Steam 游戏库每次加载条数 | `clarity_steam_page_size` | 文本（整数） / `24` | 首屏及每次点击「加载更多」展示的游戏数量（有效范围 `6–100`） | 配合 `assets/dist/steam.js` 实现分类筛选、关键词搜索、排序与增量加载 |
+| Steam 游戏库每次加载条数 | `clarity_steam_page_size` | 文本（整数） / `24` | 首屏及每次点击「加载更多」展示的游戏数量（有效范围 `6–100`） | 配合 `assets/js/steam.js` 实现分类筛选、关键词搜索、排序与增量加载 |
 | Steam API 反代地址（可选） | `clarity_steam_api_proxy` | 文本 / 空 | 留空使用官方 `https://api.steampowered.com`；仅接受 `https://` 地址（不含末尾斜杠） | 适用于服务器直连 Steam API 较慢或受限的环境 |
 | Steam 封面图反代前缀（可选） | `clarity_steam_cdn_proxy` | 文本 / 空 | 留空使用官方 `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps` | 游戏封面会拼接为 `{前缀}/{appid}/header.jpg`，加载失败自动降级备用源或占位图 |
 
@@ -680,10 +644,10 @@
 | --- | --- | --- | --- |
 | 基础博客（首页/文章/分类/标签/归档/评论） | Typecho 1.2.1+、PHP 7.4+ | 数据库 `utf8mb4`（保存 Emoji） | 全部核心阅读功能立即可用 |
 | 文章浏览量统计 | 数据库具备 `ALTER/UPDATE` 权限 | — | 自动补建 `views` 列，同会话防重复累加 |
-| 友链页（`page-links.php`） | 新建独立页面选择「友链」模板 | `Enhancement`（已内置友链分组读取 + 前台申请 + Turnstile，无需另装 Links） | 自动降级读取后台 `clarity_links_data` JSON |
+| 友链页（`page-links.php`） | 新建独立页面选择「友链」模板 + `Enhancement`（已内置友链管理） | 前台在线申请 + Turnstile 人机验证 | 未启用插件时友链列表显示为空 |
 | 朋友文章（`page-friends.php`） | 新建独立页面选择「朋友文章」模板 + **`Enhancement ≥ 1.6.0`**（开启朋友文章并刷新缓存） | 配置计划任务每 15 分钟运行 `FriendPosts/worker.php --once` | 未装/未开插件或无缓存时显示原版引导空状态 |
-| 瞬间页（`page-moments.php`） | 新建独立页面选择「瞬间」模板 | **`Enhancement ≥ 1.14.0`**（发布、点赞、详情、原生评论、RSS、定位） | 未启用插件时降级为 `clarity_moments_data` JSON 只读模式 |
-| 图库页（`page-photos.php`） | 新建独立页面选择「图库」模板 | 在该页面直接上传图片附件 | 无附件时降级读取 `clarity_photos_data` JSON |
+| 瞬间页（`page-moments.php`） | 新建独立页面选择「瞬间」模板 + **`Enhancement ≥ 1.14.0`** | 点赞、详情、原生评论、RSS、定位 | 未启用插件时显示为空状态 |
+| 图库页（`page-photos.php`） | 新建独立页面选择「图库」模板 + 上传关联图片附件 | — | 无图片附件时显示为空状态 |
 | 追番页（`page-bangumis.php`） | 新建「追番」页 + 填写公开 B 站 UID + 服务器可访问 B 站 + `usr/cache` 可写 | 调整缓存分钟数 | 接口异常时回退旧缓存或显示空状态 |
 | 侧栏天气（`weather`） | 侧栏组件含 `weather` + 填写心知天气私钥 + 服务器可访问心知 API + 访客公网 IP | `usr/cache` 可写（30 分钟缓存） | 本地内网或定位失败时前端显示重试提示 |
 | 会员中心（`page-user.php`） | 新建「会员中心」页 + 开启「导航 → 用户登录入口」 | 创建独立子页 `page-write/profile/moment-post.php`、`Enhancement`（管理员发瞬间 + S3 图片库） | 未创建子页时自动走 `/user?view=...` 兜底 |

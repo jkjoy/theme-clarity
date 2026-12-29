@@ -140,27 +140,6 @@ function clarity_moments_normalize_db_row(array $row, string $baseUrl, string $s
     ];
 }
 
-function clarity_moments_json(string $baseUrl): array
-{
-    $items = [];
-    $siteUrl = (string) \Typecho\Widget::widget('Widget_Options')->siteUrl;
-    foreach (clarity_json_option('moments_data') as $i => $item) {
-        if (!is_array($item) || !in_array(strtolower(trim((string) ($item['status'] ?? 'public'))), ['', 'public'], true)) {
-            continue;
-        }
-        $id = (string) ($item['id'] ?? $item['name'] ?? $item['slug'] ?? 'moment-' . $i);
-        $item['id'] = $id;
-        $item['url'] = clarity_member_append_query($baseUrl, ['moment' => $id]);
-        $item['tags'] = clarity_moments_parse_tags($item['tags'] ?? []);
-        $item['media'] = clarity_moments_parse_media($item['media'] ?? [], $siteUrl);
-        $time = trim((string) ($item['time'] ?? ''));
-        $timestamp = strtotime($time);
-        $item['created'] = $timestamp === false ? 0 : $timestamp - \Typecho\Date::$timezoneOffset + \Typecho\Date::$serverTimezoneOffset;
-        $items[$id] = $item;
-    }
-    return $items;
-}
-
 function clarity_moments_rows($query, string $baseUrl): array
 {
     $siteUrl = (string) \Typecho\Widget::widget('Widget_Options')->siteUrl;
@@ -174,7 +153,7 @@ function clarity_moments_items(int $limit = 0, string $baseUrl = ''): array
 {
     $baseUrl = $baseUrl ?: clarity_moments_base_url();
     if (!clarity_member_enhancement_enabled()) {
-        return array_slice(clarity_moments_json($baseUrl), 0, $limit > 0 ? $limit : null);
+        return [];
     }
     try {
         $query = clarity_moments_select();
@@ -190,30 +169,33 @@ function clarity_moments_items(int $limit = 0, string $baseUrl = ''): array
 function clarity_moments_query(int $page, int $pageSize, string $tagFilter = '', string $detail = '', string $baseUrl = ''): array
 {
     $baseUrl = $baseUrl ?: clarity_moments_base_url();
-    $plugin = clarity_member_enhancement_enabled();
-    $json = $plugin ? [] : clarity_moments_json($baseUrl);
-    if ($detail !== '') {
-        if ($plugin) {
-            $items = ctype_digit($detail) && (int) $detail > 0
-                ? clarity_moments_rows(clarity_moments_select()->where('mid = ?', (int) $detail), $baseUrl) : [];
-        } else {
-            $items = isset($json[$detail]) ? [$json[$detail]] : [];
+    if (!clarity_member_enhancement_enabled()) {
+        if ($detail !== '') {
+            return ['items' => [], 'totalPages' => 1];
         }
+        return [
+            'items' => [], 'tags' => [], 'all' => 0,
+            'total' => 0, 'totalPages' => 1, 'currentPage' => 1,
+        ];
+    }
+    if ($detail !== '') {
+        $items = ctype_digit($detail) && (int) $detail > 0
+            ? clarity_moments_rows(clarity_moments_select()->where('mid = ?', (int) $detail), $baseUrl) : [];
         return ['items' => $items, 'totalPages' => 1];
     }
 
     // Tags may be CSV or JSON. Load bodies and attachments only for this page.
-    $meta = $plugin ? \Typecho\Db::get()->fetchAll(clarity_moments_select('mid', 'tags')
-        ->order('mid', \Typecho\Db::SORT_DESC)) : $json;
+    $meta = \Typecho\Db::get()->fetchAll(clarity_moments_select('mid', 'tags')
+        ->order('mid', \Typecho\Db::SORT_DESC));
     $counts = [];
     $ids = [];
-    foreach ($meta as $key => $row) {
+    foreach ($meta as $row) {
         $tags = clarity_moments_parse_tags($row['tags'] ?? '');
         foreach ($tags as $tag) {
             $counts[$tag] = ($counts[$tag] ?? 0) + 1;
         }
         if ($tagFilter === '' || in_array($tagFilter, $tags, true)) {
-            $ids[] = $plugin ? (int) $row['mid'] : $key;
+            $ids[] = (int) $row['mid'];
         }
     }
     $pageSize = max(1, min(100, $pageSize));
@@ -222,8 +204,7 @@ function clarity_moments_query(int $page, int $pageSize, string $tagFilter = '',
     $slice = array_slice($ids, ($page - 1) * $pageSize, $pageSize);
     $items = [];
     if ($slice) {
-        $items = $plugin ? clarity_moments_rows(clarity_moments_select()->where('mid IN ?', $slice), $baseUrl)
-            : array_values(array_intersect_key($json, array_flip($slice)));
+        $items = clarity_moments_rows(clarity_moments_select()->where('mid IN ?', $slice), $baseUrl);
     }
     return [
         'items' => $items, 'tags' => $counts, 'all' => count($meta),

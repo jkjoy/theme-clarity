@@ -81,37 +81,50 @@ $customHeadHtml = trim((string) clarity_opt('headhtml', ''));
       <?php endif; ?>
     <?php endforeach; ?>
 
-    <link rel="preload" href="<?php $this->options->themeUrl('assets/fonts/JetBrainsMono-Regular/6096f8ea8ec1ddec37a08da471025894.woff2'); ?>" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="<?php $this->options->themeUrl('assets/fonts/JetBrainsMono-Regular/jetBrainsMonoRegular.css'); ?>?v=<?php echo CLARITY_VERSION; ?>" media="print" onload="this.media='all'" />
-    <link rel="stylesheet" href="<?php $this->options->themeUrl('assets/fonts/JetBrainsMono-Italic/jetBrainsMonoItalic.css'); ?>?v=<?php echo CLARITY_VERSION; ?>" media="print" onload="this.media='all'" />
+    <link rel="preload" href="<?php $this->options->themeUrl('assets/fonts/jetbrains-mono-regular/6096f8ea8ec1ddec37a08da471025894.woff2'); ?>" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="<?php $this->options->themeUrl('assets/fonts/jetbrains-mono-regular/regular.css'); ?>?v=<?php echo CLARITY_VERSION; ?>" media="print" onload="this.media='all'" />
+    <link rel="stylesheet" href="<?php $this->options->themeUrl('assets/fonts/jetbrains-mono-italic/italic.css'); ?>?v=<?php echo CLARITY_VERSION; ?>" media="print" onload="this.media='all'" />
 
-    <?php $logoFontCss = clarity_sanitize_inline_css((string) clarity_opt('logo_font_css', '')); ?>
-    <?php if ($logoFontCss !== ''): ?>
-      <style><?php echo $logoFontCss; ?></style>
+    <link rel="stylesheet" href="<?php $this->options->themeUrl('assets/fonts/kuaikanshijieti/kuaikanshijieti.css'); ?>?v=<?php echo CLARITY_VERSION; ?>" />
+    <link rel="stylesheet" href="<?php $this->options->themeUrl('assets/css/main.css'); ?>?v=<?php echo CLARITY_VERSION; ?>" />
+    <link rel="stylesheet" href="<?php $this->options->themeUrl('assets/css/custom.css'); ?>?v=<?php echo CLARITY_VERSION; ?>" />
+    <?php
+    $clarityFontSlots = [
+        clarity_resolve_slot_font('logo_font_preset', 'logo_font_css', 'Logo Font', ['--font-logo', '--font-stroke-free']),
+        clarity_resolve_slot_font('links_title_font_preset', 'links_title_font_css', 'Links Title Font', ['--font-links-title']),
+    ];
+    $clarityFontSheets = [];
+    $clarityFontCss = [];
+    foreach ($clarityFontSlots as $slot) {
+        if (!empty($slot['stylesheet'])) {
+            $clarityFontSheets[$slot['stylesheet']] = true;
+        }
+        if (!empty($slot['css'])) {
+            $clarityFontCss[] = $slot['css'];
+        }
+    }
+    foreach (array_keys($clarityFontSheets) as $sheetUrl):
+    ?>
+      <link rel="stylesheet" href="<?php echo htmlspecialchars($sheetUrl, ENT_QUOTES, 'UTF-8'); ?>" media="print" onload="this.media='all'" />
+      <noscript><link rel="stylesheet" href="<?php echo htmlspecialchars($sheetUrl, ENT_QUOTES, 'UTF-8'); ?>" /></noscript>
+    <?php endforeach; ?>
+    <?php if (!empty($clarityFontCss)): ?>
+      <style><?php echo implode("\n", $clarityFontCss); ?></style>
     <?php endif; ?>
-
-    <?php $linksTitleFontCss = clarity_sanitize_inline_css((string) clarity_opt('links_title_font_css', '')); ?>
-    <?php if ($linksTitleFontCss !== ''): ?>
-      <style><?php echo $linksTitleFontCss; ?></style>
-    <?php endif; ?>
-
-    <link rel="stylesheet" href="<?php $this->options->themeUrl('assets/dist/vendor.css'); ?>?v=<?php echo CLARITY_VERSION; ?>" />
-    <link rel="stylesheet" href="<?php $this->options->themeUrl('assets/dist/main.css'); ?>?v=<?php echo CLARITY_VERSION; ?>" />
-    <link rel="stylesheet" href="<?php $this->options->themeUrl('assets/dist/custom.css'); ?>?v=<?php echo CLARITY_VERSION; ?>" />
     <?php if (clarity_get('isMomentsPage')): ?>
-      <link rel="stylesheet" href="<?php $this->options->themeUrl('assets/dist/moments.css'); ?>?v=<?php echo CLARITY_VERSION; ?>" />
-      <script defer src="<?php $this->options->themeUrl('assets/dist/moments.js'); ?>?v=<?php echo CLARITY_VERSION; ?>"></script>
+      <link rel="stylesheet" href="<?php $this->options->themeUrl('assets/css/moments.css'); ?>?v=<?php echo CLARITY_VERSION; ?>" />
+      <script defer src="<?php $this->options->themeUrl('assets/js/moments.js'); ?>?v=<?php echo CLARITY_VERSION; ?>"></script>
       <?php if (clarity_get('momentFeed')): ?>
         <link rel="alternate" type="application/rss+xml" href="<?php echo htmlspecialchars(clarity_get('momentFeed'), ENT_QUOTES, 'UTF-8'); ?>" title="瞬间 RSS" />
       <?php endif; ?>
     <?php endif; ?>
     <?php if (clarity_get('isFriendsPage')): ?>
-      <link rel="stylesheet" href="<?php $this->options->themeUrl('assets/dist/friends.css'); ?>?v=<?php echo CLARITY_VERSION; ?>" />
-      <script defer src="<?php $this->options->themeUrl('assets/dist/friends.js'); ?>?v=<?php echo CLARITY_VERSION; ?>"></script>
+      <link rel="stylesheet" href="<?php $this->options->themeUrl('assets/css/friends.css'); ?>?v=<?php echo CLARITY_VERSION; ?>" />
+      <script defer src="<?php $this->options->themeUrl('assets/js/friends.js'); ?>?v=<?php echo CLARITY_VERSION; ?>"></script>
     <?php endif; ?>
     <?php if (clarity_get('isSteamPage')): ?>
-      <link rel="stylesheet" href="<?php $this->options->themeUrl('assets/dist/steam.css'); ?>?v=<?php echo CLARITY_VERSION; ?>" />
-      <script defer src="<?php $this->options->themeUrl('assets/dist/steam.js'); ?>?v=<?php echo CLARITY_VERSION; ?>"></script>
+      <link rel="stylesheet" href="<?php $this->options->themeUrl('assets/css/steam.css'); ?>?v=<?php echo CLARITY_VERSION; ?>" />
+      <script defer src="<?php $this->options->themeUrl('assets/js/steam.js'); ?>?v=<?php echo CLARITY_VERSION; ?>"></script>
     <?php endif; ?>
     <script>
       (function () {
@@ -175,7 +188,7 @@ $customHeadHtml = trim((string) clarity_opt('headhtml', ''));
         };
       })();
     </script>
-    <script type="module" src="<?php $this->options->themeUrl('assets/dist/main.js'); ?>?v=<?php echo CLARITY_VERSION; ?>"></script>
+    <script type="module" src="<?php $this->options->themeUrl('assets/js/main.js'); ?>?v=<?php echo CLARITY_VERSION; ?>"></script>
 
     <style>
       :root,
