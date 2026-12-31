@@ -167,8 +167,13 @@ function clarity_font_presets(): array
 {
     return [
         'default' => [
-            'label' => _t('系统默认字体'),
+            'label' => _t('默认字体（跟随主题）'),
             'stack' => '',
+            'stylesheet' => '',
+        ],
+        'sans' => [
+            'label' => _t('无衬线黑体（系统字体）'),
+            'stack' => '"PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif',
             'stylesheet' => '',
         ],
         'kuaikanshijieti' => [
@@ -180,6 +185,12 @@ function clarity_font_presets(): array
             'label' => _t('JetBrains Mono（主题内置）'),
             'stack' => '"JetBrains Mono", ui-monospace, "Cascadia Code", "Consolas", "PingFang SC", "Microsoft YaHei", monospace',
             'stylesheet' => '',
+        ],
+        'sleek' => [
+            'label' => _t('Sleek（主题内置）'),
+            'stack' => '"Sleek", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif',
+            'stylesheet' => '',
+            'theme_stylesheet' => 'assets/fonts/sleek/sleek.css',
         ],
         'serif' => [
             'label' => _t('衬线宋体（系统字体）'),
@@ -251,11 +262,30 @@ function clarity_resolve_slot_font(string $presetKey, string $customKey, string 
         if ($rawCustom === '') {
             return ['stylesheet' => '', 'css' => ''];
         }
+        $safeFamily = str_replace(['\\', '"'], '', $fontFamily);
+
         // Backward compatibility with legacy raw @font-face CSS blocks
         if (stripos($rawCustom, '@font-face') !== false || strpos($rawCustom, '{') !== false) {
+            $css = clarity_sanitize_inline_css($rawCustom);
+            $resolvedFamily = $safeFamily;
+            if (preg_match('/font-family\s*:\s*(["\']?)([^;"\'\r\n},]+)\1/i', $css, $m)) {
+                $candidate = trim(str_replace(['\\', '"'], '', $m[2]));
+                if ($candidate !== '') {
+                    $resolvedFamily = $candidate;
+                }
+            }
+            $declarations = [];
+            foreach ($cssVars as $varName) {
+                if (strpos($css, $varName) === false) {
+                    $declarations[] = $varName . ':"' . $resolvedFamily . '","PingFang SC","Microsoft YaHei",system-ui,sans-serif;';
+                }
+            }
+            if (!empty($declarations)) {
+                $css .= "\n:root{" . implode('', $declarations) . '}';
+            }
             return [
                 'stylesheet' => '',
-                'css' => clarity_sanitize_inline_css($rawCustom),
+                'css' => $css,
             ];
         }
 
@@ -267,11 +297,15 @@ function clarity_resolve_slot_font(string $presetKey, string $customKey, string 
         $cssUrl = str_replace(['\\', '"', "'", "\r", "\n"], ['%5C', '%22', '%27', '', ''], $safeUrl);
         $format = clarity_font_format_from_url($safeUrl);
         $formatClause = $format !== '' ? ' format("' . $format . '")' : '';
-        $safeFamily = str_replace(['\\', '"'], '', $fontFamily);
+        $declarations = [];
+        foreach ($cssVars as $varName) {
+            $declarations[] = $varName . ':"' . $safeFamily . '","PingFang SC","Microsoft YaHei",system-ui,sans-serif;';
+        }
+        $varCss = !empty($declarations) ? ':root{' . implode('', $declarations) . '}' : '';
 
         return [
             'stylesheet' => '',
-            'css' => '@font-face{font-family:"' . $safeFamily . '";src:url("' . $cssUrl . '")' . $formatClause . ';font-display:swap;}',
+            'css' => '@font-face{font-family:"' . $safeFamily . '";src:url("' . $cssUrl . '")' . $formatClause . ';font-display:swap;}' . $varCss,
         ];
     }
 
@@ -282,6 +316,13 @@ function clarity_resolve_slot_font(string $presetKey, string $customKey, string 
     $meta = $presets[$preset];
     $stack = (string) ($meta['stack'] ?? '');
     $stylesheet = (string) ($meta['stylesheet'] ?? '');
+    if ($stylesheet === '' && !empty($meta['theme_stylesheet'])) {
+        $options = \Typecho\Widget::widget('Widget_Options');
+        $stylesheet = \Typecho\Common::url((string) $meta['theme_stylesheet'], $options->themeUrl);
+        if (defined('CLARITY_VERSION')) {
+            $stylesheet .= '?v=' . rawurlencode((string) CLARITY_VERSION);
+        }
+    }
     $declarations = [];
     if ($stack !== '') {
         foreach ($cssVars as $varName) {

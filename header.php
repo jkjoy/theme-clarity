@@ -92,6 +92,8 @@ $customHeadHtml = trim((string) clarity_opt('headhtml', ''));
     $clarityFontSlots = [
         clarity_resolve_slot_font('logo_font_preset', 'logo_font_css', 'Logo Font', ['--font-logo', '--font-stroke-free']),
         clarity_resolve_slot_font('links_title_font_preset', 'links_title_font_css', 'Links Title Font', ['--font-links-title']),
+        clarity_resolve_slot_font('post_title_font_preset', 'post_title_font_css', 'Post Title Font', ['--font-post-title']),
+        clarity_resolve_slot_font('post_content_font_preset', 'post_content_font_css', 'Post Content Font', ['--font-post-content']),
     ];
     $clarityFontSheets = [];
     $clarityFontCss = [];

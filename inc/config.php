@@ -283,6 +283,42 @@ function themeConfig($form)
     );
     $form->addInput($linksTitleFontCss);
 
+    $postTitleFontPreset = new \Typecho\Widget\Helper\Form\Element\Select(
+        'clarity_post_title_font_preset',
+        $fontPresets,
+        'default',
+        _t('文章标题字体'),
+        _t('控制文章/页面标题、文章卡片与列表标题及正文各级标题字体；选择「自定义字体地址」可填写 .woff2 / .woff / .ttf / .otf 字体文件链接')
+    );
+    $form->addInput($postTitleFontPreset);
+
+    $postTitleFontCss = new \Typecho\Widget\Helper\Form\Element\Text(
+        'clarity_post_title_font_css',
+        null,
+        '',
+        _t('文章标题自定义字体地址'),
+        _t('选择「自定义字体地址」时生效，支持 .woff2 / .woff / .ttf / .otf 链接或站内路径（例如 /usr/uploads/post-title.woff2），也兼容直接粘贴 @font-face 代码')
+    );
+    $form->addInput($postTitleFontCss);
+
+    $postContentFontPreset = new \Typecho\Widget\Helper\Form\Element\Select(
+        'clarity_post_content_font_preset',
+        $fontPresets,
+        'default',
+        _t('文章内容字体'),
+        _t('控制文章/页面正文与摘要字体（代码块仍保留等宽字体）；选择「自定义字体地址」可填写 .woff2 / .woff / .ttf / .otf 字体文件链接')
+    );
+    $form->addInput($postContentFontPreset);
+
+    $postContentFontCss = new \Typecho\Widget\Helper\Form\Element\Text(
+        'clarity_post_content_font_css',
+        null,
+        '',
+        _t('文章内容自定义字体地址'),
+        _t('选择「自定义字体地址」时生效，支持 .woff2 / .woff / .ttf / .otf 链接或站内路径（例如 /usr/uploads/post-content.woff2），也兼容直接粘贴 @font-face 代码')
+    );
+    $form->addInput($postContentFontCss);
+
     $pageTransition = new \Typecho\Widget\Helper\Form\Element\Select(
         'clarity_page_transition',
         ['fade-scale' => _t('淡入淡出 + 缩放'), 'sweep' => _t('黑幕扫光'), 'none' => _t('无动画')],
@@ -1184,6 +1220,10 @@ function clarity_theme_config_admin_assets(): string
             'clarity_logo_font_css',
             'clarity_links_title_font_preset',
             'clarity_links_title_font_css',
+            'clarity_post_title_font_preset',
+            'clarity_post_title_font_css',
+            'clarity_post_content_font_preset',
+            'clarity_post_content_font_css',
             'clarity_page_transition',
             'clarity_theme_mode',
         ],
@@ -1568,7 +1608,9 @@ HTML;
   function initFontToggles(scope) {
     var pairs = [
       ["clarity_logo_font_preset", "clarity_logo_font_css"],
-      ["clarity_links_title_font_preset", "clarity_links_title_font_css"]
+      ["clarity_links_title_font_preset", "clarity_links_title_font_css"],
+      ["clarity_post_title_font_preset", "clarity_post_title_font_css"],
+      ["clarity_post_content_font_preset", "clarity_post_content_font_css"]
     ];
     pairs.forEach(function(pair) {
       var select = scope.querySelector("select[name=\"" + pair[0] + "\"]");

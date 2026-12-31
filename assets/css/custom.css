@@ -1781,3 +1781,28 @@ a.member-comment-post:hover {
     flex-direction: column;
   }
 }
+
+/* Custom article title & content fonts */
+.post-header .post-title,
+.post-title,
+.article-card .article-title,
+.slide-item .info .title,
+.surround-post .surround-text .title,
+.article:not(.md-story) :where(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--font-post-title, var(--font-creative));
+}
+
+.article-item .article-title,
+.poster-card .poster-title {
+  font-family: var(--font-post-title, inherit);
+}
+
+.article,
+.md-excerpt,
+.article-card .article-description {
+  font-family: var(--font-post-content, var(--font-basic));
+}
+
+.poster-card .poster-excerpt {
+  font-family: var(--font-post-content, inherit);
+}
