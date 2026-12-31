@@ -192,6 +192,12 @@ function clarity_font_presets(): array
             'stylesheet' => '',
             'theme_stylesheet' => 'assets/fonts/sleek/sleek.css',
         ],
+        'fangyuanti' => [
+            'label' => _t('阿里妈妈方圆体（主题内置）'),
+            'stack' => '"阿里妈妈方圆体", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif',
+            'stylesheet' => '',
+            'theme_stylesheet' => 'assets/fonts/fangyuanti/fangyuanti.css',
+        ],
         'serif' => [
             'label' => _t('衬线宋体（系统字体）'),
             'stack' => '"Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", Georgia, serif',
@@ -334,6 +340,36 @@ function clarity_resolve_slot_font(string $presetKey, string $customKey, string 
         'stylesheet' => $stylesheet,
         'css' => !empty($declarations) ? ':root{' . implode('', $declarations) . '}' : '',
     ];
+}
+
+function clarity_friendly_time(int $timestamp, string $fallback = ''): string
+{
+    if ($timestamp <= 0) {
+        return $fallback;
+    }
+
+    $diff = time() - $timestamp;
+    if ($diff < 0) {
+        return (new \Typecho\Date($timestamp))->format('Y-m-d H:i');
+    }
+    if ($diff < 60) {
+        return _t('刚刚');
+    }
+    if ($diff < 3600) {
+        return (int) floor($diff / 60) . ' ' . _t('分钟前');
+    }
+    if ($diff < 86400) {
+        return (int) floor($diff / 3600) . ' ' . _t('小时前');
+    }
+    if ($diff < 30 * 86400) {
+        return (int) floor($diff / 86400) . ' ' . _t('天前');
+    }
+    if ($diff < 365 * 86400) {
+        $months = max(1, min(11, (int) floor($diff / (30 * 86400))));
+        return $months . ' ' . _t('个月前');
+    }
+
+    return (int) floor($diff / (365 * 86400)) . ' ' . _t('年前');
 }
 
 function clarity_sanitize_rich_html(string $html): string

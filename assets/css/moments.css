@@ -26,10 +26,57 @@
 .moment-extra {
   display: flex;
   flex-wrap: wrap;
-  gap: .25rem .75rem;
-  font-size: .75rem;
-  color: var(--c-text-3);
+  align-items: center;
+  gap: .4rem;
+  margin-top: .65rem;
   overflow-wrap: anywhere;
+}
+
+.moment-extra:first-child { margin-top: 0; }
+.moment-list-content .moment-extra,
+.moment-detail-list .moment-extra { margin-top: .15rem; }
+
+.moment-extra-item {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  max-width: 100%;
+  padding: .18rem .58rem;
+  border: 1px solid color-mix(in srgb, var(--c-border), transparent 20%);
+  border-radius: 999px;
+  background: var(--c-bg-soft);
+  color: var(--c-text-3);
+  font-size: .72rem;
+  line-height: 1.35;
+  letter-spacing: .01em;
+  transition: color .2s, border-color .2s, background-color .2s;
+}
+
+.moment-extra-item:hover {
+  border-color: color-mix(in srgb, var(--c-primary), transparent 65%);
+  color: var(--c-text-2);
+}
+
+.moment-extra-item [class^="icon-"],
+.moment-extra-svg {
+  flex-shrink: 0;
+  width: 1em;
+  height: 1em;
+  font-size: .95em;
+  opacity: .85;
+}
+
+.moment-extra-item.moment-location [class^="icon-"] {
+  color: var(--c-primary);
+  opacity: .85;
+}
+
+.moment-extra-item.moment-source {
+  background: color-mix(in srgb, var(--c-bg-soft), transparent 25%);
+}
+
+.moment-extra-text {
+  min-width: 0;
 }
 
 /* List banner and filters */
@@ -289,6 +336,8 @@
   .moment-detail-list .moment-header .author-avatar { width: 2.5em; height: 2.5em; }
   .moment-list-nick, .moment-list-content .moment-text { font-size: .8rem; }
   .moment-list-date, .moment-detail-list .moment-time { font-size: .7rem; }
+  .moment-extra { margin-top: .5rem; gap: .35rem; }
+  .moment-extra-item { font-size: .7rem; padding: .15rem .5rem; }
   .moment-detail-list { margin: 0 .5rem 1rem; }
   .moment-detail-list .author-name { font-size: .85rem; }
   .moment-detail-list .moment-text { font-size: .9rem; }

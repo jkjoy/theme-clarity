@@ -51,12 +51,34 @@ $cardClass = $isDetail ? ($list ? 'moment-detail-list' : 'moment-detail') : ($li
         <?php endforeach; ?>
       </div>
     <?php endif; ?>
-    <?php if ($showMeta): ?>
+    <?php
+    $locationText = !empty($moment['location_address']) ? (string) $moment['location_address'] : (string) ($moment['location'] ?? '');
+    $sourceKey = (string) ($moment['source'] ?? '');
+    $sourceLabels = ['qq' => 'QQ', 'weixin' => '微信', 'mobile' => '手机', 'api' => 'API', 'web' => '网页'];
+    $sourceLabel = $sourceKey !== '' ? ($sourceLabels[$sourceKey] ?? $sourceKey) : '';
+    $sourceIcons = [
+        'web' => '<span class="icon-[ph--globe-bold]" aria-hidden="true"></span>',
+        'api' => '<span class="icon-[ph--cube-bold]" aria-hidden="true"></span>',
+        'qq' => '<span class="icon-[ph--chat-circle-dots-bold]" aria-hidden="true"></span>',
+        'weixin' => '<span class="icon-[ph--chat-circle-text-bold]" aria-hidden="true"></span>',
+        'mobile' => '<svg class="moment-extra-svg" viewBox="0 0 256 256" aria-hidden="true"><rect x="64" y="24" width="128" height="208" rx="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="24"/><line x1="64" y1="60" x2="192" y2="60" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="24"/><line x1="64" y1="196" x2="192" y2="196" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="24"/></svg>',
+    ];
+    $sourceIcon = $sourceIcons[$sourceKey] ?? '<span class="icon-[ph--paper-plane-tilt-bold]" aria-hidden="true"></span>';
+    ?>
+    <?php if ($showMeta && ($locationText !== '' || $sourceLabel !== '')): ?>
       <div class="moment-extra">
-        <?php if (!empty($moment['location_address']) || !empty($moment['location'])): ?>
-          <span><span class="icon-[ph--map-pin-bold]"></span> <?php echo $escape(!empty($moment['location_address']) ? $moment['location_address'] : $moment['location']); ?></span>
+        <?php if ($locationText !== ''): ?>
+          <span class="moment-extra-item moment-location" title="<?php echo $escape('发布位置：' . $locationText); ?>">
+            <span class="icon-[ph--map-pin-bold]" aria-hidden="true"></span>
+            <span class="moment-extra-text"><?php echo $escape($locationText); ?></span>
+          </span>
         <?php endif; ?>
-        <?php if (!empty($moment['source'])): ?><span><?php echo $escape(['qq' => 'QQ', 'weixin' => '微信', 'mobile' => '手机', 'api' => 'API', 'web' => '网页'][$moment['source']] ?? $moment['source']); ?></span><?php endif; ?>
+        <?php if ($sourceLabel !== ''): ?>
+          <span class="moment-extra-item moment-source moment-source-<?php echo $escape(preg_replace('/[^a-z0-9_-]/i', '', $sourceKey) ?: 'other'); ?>" title="<?php echo $escape('发布来源：' . $sourceLabel); ?>">
+            <?php echo $sourceIcon; ?>
+            <span class="moment-extra-text">来自 <?php echo $escape($sourceLabel); ?></span>
+          </span>
+        <?php endif; ?>
       </div>
     <?php endif; ?>
   </div>

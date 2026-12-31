@@ -77,6 +77,11 @@ if (!function_exists('threadedComments')) {
                 }
             }
         }
+        $created = isset($comments->created) ? (int) $comments->created : 0;
+        $friendlyTime = clarity_friendly_time($created, (string) ($comments->dateWord ?? ''));
+        $exactTime = $created > 0
+            ? (new \Typecho\Date($created))->format('Y-m-d H:i:s')
+            : (string) ($comments->dateWord ?? '');
         ?>
         <li id="<?php $comments->theId(); ?>" class="<?php echo $commentClass; ?>">
             <div class="comment-avatar">
@@ -84,29 +89,31 @@ if (!function_exists('threadedComments')) {
             </div>
             <div class="comment-body">
                 <div class="comment-header">
-                    <span class="comment-author"><?php $comments->author(); ?></span>
-                    <?php if (!empty($uaInfo['os']) || !empty($uaInfo['browser'])): ?>
-                      <span class="comment-meta">
-                        <?php if (!empty($uaInfo['os'])): ?>
-                          <span class="comment-badge">
-                            <?php if (!empty($uaInfo['os_icon'])): ?>
-                              <span class="<?php echo $uaInfo['os_icon']; ?>"></span>
+                    <div class="comment-header-main">
+                        <span class="comment-author"><?php $comments->author(); ?></span>
+                        <?php if (!empty($uaInfo['os']) || !empty($uaInfo['browser'])): ?>
+                          <span class="comment-meta">
+                            <?php if (!empty($uaInfo['os'])): ?>
+                              <span class="comment-badge">
+                                <?php if (!empty($uaInfo['os_icon'])): ?>
+                                  <span class="<?php echo $uaInfo['os_icon']; ?>"></span>
+                                <?php endif; ?>
+                                <span><?php echo htmlspecialchars($uaInfo['os'], ENT_QUOTES, 'UTF-8'); ?></span>
+                              </span>
                             <?php endif; ?>
-                            <span><?php echo htmlspecialchars($uaInfo['os'], ENT_QUOTES, 'UTF-8'); ?></span>
+                            <?php if (!empty($uaInfo['browser'])): ?>
+                              <span class="comment-badge">
+                                <?php if (!empty($uaInfo['browser_icon'])): ?>
+                                  <span class="<?php echo $uaInfo['browser_icon']; ?>"></span>
+                                <?php endif; ?>
+                                <span><?php echo htmlspecialchars($uaInfo['browser'], ENT_QUOTES, 'UTF-8'); ?></span>
+                              </span>
+                            <?php endif; ?>
                           </span>
                         <?php endif; ?>
-                        <?php if (!empty($uaInfo['browser'])): ?>
-                          <span class="comment-badge">
-                            <?php if (!empty($uaInfo['browser_icon'])): ?>
-                              <span class="<?php echo $uaInfo['browser_icon']; ?>"></span>
-                            <?php endif; ?>
-                            <span><?php echo htmlspecialchars($uaInfo['browser'], ENT_QUOTES, 'UTF-8'); ?></span>
-                          </span>
-                        <?php endif; ?>
-                      </span>
-                    <?php endif; ?>
-                    <time class="comment-time" datetime="<?php $comments->date('c'); ?>" title="<?php $comments->date(); ?>">
-                      <?php echo htmlspecialchars($comments->dateWord, ENT_QUOTES, 'UTF-8'); ?>
+                    </div>
+                    <time class="comment-time" datetime="<?php $comments->date('c'); ?>" title="<?php echo htmlspecialchars($exactTime, ENT_QUOTES, 'UTF-8'); ?>">
+                      <?php echo htmlspecialchars($friendlyTime, ENT_QUOTES, 'UTF-8'); ?>
                     </time>
                 </div>
                 <div class="comment-content">
