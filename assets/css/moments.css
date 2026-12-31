@@ -23,30 +23,34 @@
 .moment-footer .moment-actions { flex-wrap: wrap; justify-content: flex-end; }
 .moment-media .media-item { min-width: 0; }
 
-.moment-extra {
+.moment-footer-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: .4rem;
-  margin-top: .65rem;
-  overflow-wrap: anywhere;
+  gap: .35rem .45rem;
+  min-width: 0;
 }
 
-.moment-extra:first-child { margin-top: 0; }
-.moment-list-content .moment-extra,
-.moment-detail-list .moment-extra { margin-top: .15rem; }
+.moment-extra {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+  margin-top: 0;
+  overflow-wrap: anywhere;
+}
 
 .moment-extra-item {
   display: inline-flex;
   align-items: center;
-  gap: .3rem;
+  gap: .28rem;
   max-width: 100%;
-  padding: .18rem .58rem;
+  padding: .22em .6em;
   border: 1px solid color-mix(in srgb, var(--c-border), transparent 20%);
   border-radius: 999px;
   background: var(--c-bg-soft);
   color: var(--c-text-3);
-  font-size: .72rem;
+  font-size: .7rem;
   line-height: 1.35;
   letter-spacing: .01em;
   transition: color .2s, border-color .2s, background-color .2s;
@@ -336,8 +340,9 @@
   .moment-detail-list .moment-header .author-avatar { width: 2.5em; height: 2.5em; }
   .moment-list-nick, .moment-list-content .moment-text { font-size: .8rem; }
   .moment-list-date, .moment-detail-list .moment-time { font-size: .7rem; }
-  .moment-extra { margin-top: .5rem; gap: .35rem; }
-  .moment-extra-item { font-size: .7rem; padding: .15rem .5rem; }
+  .moment-footer-meta { gap: .3rem; }
+  .moment-extra { gap: .3rem; }
+  .moment-extra-item { font-size: .68rem; padding: .18em .52em; }
   .moment-detail-list { margin: 0 .5rem 1rem; }
   .moment-detail-list .author-name { font-size: .85rem; }
   .moment-detail-list .moment-text { font-size: .9rem; }

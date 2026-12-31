@@ -287,8 +287,8 @@ function themeConfig($form)
         'clarity_post_title_font_preset',
         $fontPresets,
         'default',
-        _t('文章标题字体'),
-        _t('控制文章/页面标题、文章卡片与列表标题及正文各级标题字体；选择「自定义字体地址」可填写 .woff2 / .woff / .ttf / .otf 字体文件链接')
+        _t('标题字体（全站统一）'),
+        _t('统一控制文章、独立页、瞬间（说说）、朋友文章、归档、分类、标签、图库、追番、Steam、评论区与侧栏等页面及区块标题字体；选择「自定义字体地址」可填写 .woff2 / .woff / .ttf / .otf 字体文件链接')
     );
     $form->addInput($postTitleFontPreset);
 
@@ -296,7 +296,7 @@ function themeConfig($form)
         'clarity_post_title_font_css',
         null,
         '',
-        _t('文章标题自定义字体地址'),
+        _t('标题自定义字体地址'),
         _t('选择「自定义字体地址」时生效，支持 .woff2 / .woff / .ttf / .otf 链接或站内路径（例如 /usr/uploads/post-title.woff2），也兼容直接粘贴 @font-face 代码')
     );
     $form->addInput($postTitleFontCss);
@@ -305,8 +305,8 @@ function themeConfig($form)
         'clarity_post_content_font_preset',
         $fontPresets,
         'default',
-        _t('文章内容字体'),
-        _t('控制文章/页面正文与摘要字体（代码块仍保留等宽字体）；选择「自定义字体地址」可填写 .woff2 / .woff / .ttf / .otf 字体文件链接')
+        _t('内容字体（全站统一）'),
+        _t('统一控制文章、独立页、瞬间（说说）、评论区、摘要、朋友文章及全站各页面正文字体（代码块仍保留等宽字体）；选择「自定义字体地址」可填写 .woff2 / .woff / .ttf / .otf 字体文件链接')
     );
     $form->addInput($postContentFontPreset);
 
@@ -314,7 +314,7 @@ function themeConfig($form)
         'clarity_post_content_font_css',
         null,
         '',
-        _t('文章内容自定义字体地址'),
+        _t('内容自定义字体地址'),
         _t('选择「自定义字体地址」时生效，支持 .woff2 / .woff / .ttf / .otf 链接或站内路径（例如 /usr/uploads/post-content.woff2），也兼容直接粘贴 @font-face 代码')
     );
     $form->addInput($postContentFontCss);

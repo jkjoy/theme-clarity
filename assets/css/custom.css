@@ -1786,7 +1786,7 @@ a.member-comment-post:hover {
   }
 }
 
-/* Custom article title & content fonts */
+/* Unified site title & content fonts */
 .post-header .post-title,
 .post-title,
 .article-card .article-title,
@@ -1797,13 +1797,31 @@ a.member-comment-post:hover {
 }
 
 .article-item .article-title,
+.moments-banner-title,
+.moment-text :where(h1, h2, h3, h4, h5, h6),
+.fcircle-banner-title,
+.friend-title,
+.fcircle-item-title,
+.fcircle-random-title,
+.tag-header .tag-name,
+.tags-title,
+.category-card-title,
+.bangumi-info h2,
+.steam-game-name,
+.respond-title,
+.auth-modal-title,
+.error-title,
+.footer-nav-group h3,
 .poster-card .poster-title {
   font-family: var(--font-post-title, inherit);
 }
 
 .article,
 .md-excerpt,
-.article-card .article-description {
+.article-card .article-description,
+.moment-text,
+.moment-content,
+.comment-content {
   font-family: var(--font-post-content, var(--font-basic));
 }
 
